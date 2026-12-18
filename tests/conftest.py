@@ -1,0 +1,48 @@
+"""Shared fixtures, and the rule that gives every test its category marker.
+
+A test's category is the folder it lives in: tests/unit, tests/integration, tests/eval or
+tests/e2e. The marker of the same name is added here, so `pytest -m unit` and the folder always
+agree and no test can be left without a category.
+"""
+
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+
+CATEGORIES = ("unit", "integration", "eval", "e2e")
+
+# Every variable Settings reads. Tests start from a clean environment so the developer's real
+# .env or shell cannot change their outcome.
+_SETTINGS_ENV = [
+    "LLM_PROVIDER",
+    "LLM_MODEL",
+    "AWS_REGION",
+    "AWS_PROFILE",
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "AWS_SESSION_TOKEN",
+    "ANTHROPIC_API_KEY",
+    "TAVILY_API_KEY",
+    "DATABASE_URL",
+]
+
+
+@pytest.fixture
+def clean_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[pytest.MonkeyPatch]:
+    """Remove every setting from the environment; the test sets only what it needs."""
+    for name in _SETTINGS_ENV:
+        monkeypatch.delenv(name, raising=False)
+    yield monkeypatch
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Mark each test with the category of its folder; refuse tests outside the four folders."""
+    tests_dir = Path(__file__).parent
+    for item in items:
+        category = item.path.relative_to(tests_dir).parts[0]
+        if category not in CATEGORIES:
+            raise pytest.UsageError(
+                f"{item.nodeid}: put the test under tests/{{{','.join(CATEGORIES)}}}/"
+            )
+        item.add_marker(getattr(pytest.mark, category))

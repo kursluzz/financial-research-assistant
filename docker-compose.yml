@@ -1,0 +1,22 @@
+# Postgres with the pgvector extension. Start it with `docker compose up -d`.
+# Published on 127.0.0.1:5433, not 5432, so it does not clash with a Postgres already on the host.
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: fin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fin}
+      POSTGRES_DB: fin_assist
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      # Postgres 18 images keep their data under /var/lib/postgresql/18/, so mount the parent.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fin -d fin_assist"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata:

@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint, types, lock files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.12.13"
+      - run: make requirements-check
+      - run: uv sync --locked
+      - run: make lint
+      - run: make typecheck
+
+  test:
+    name: Tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: fin
+          POSTGRES_PASSWORD: fin
+          POSTGRES_DB: fin_assist
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U fin -d fin_assist"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DATABASE_URL: postgresql://fin:fin@localhost:5433/fin_assist
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.12.13"
+      - run: uv sync --locked --python ${{ matrix.python }}
+      - run: uv run --no-sync pytest
+
+  pip:
+    name: Install with pip, no uv (runner's python3)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 --version && python3 -m venv .venv
+      - run: .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+      - run: .venv/bin/python src/main.py --version
+      - run: .venv/bin/python -m pytest -m unit

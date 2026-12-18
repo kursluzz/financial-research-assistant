@@ -1,0 +1,66 @@
+"""Settings, read from the environment and from `.env` in the working directory."""
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+Provider = Literal["bedrock", "anthropic"]
+
+# The same model under each provider's naming. On Bedrock it is the global cross-region inference
+# profile, which routes each request to a region with capacity.
+DEFAULT_MODELS: dict[Provider, str] = {
+    "bedrock": "global.anthropic.claude-sonnet-4-6",
+    "anthropic": "claude-sonnet-4-6",
+}
+
+
+class Settings(BaseSettings):
+    """Every setting the application reads. Field names match the environment variables."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_ignore_empty=True,  # `TAVILY_API_KEY=` in .env means "not set"
+        extra="ignore",
+    )
+
+    llm_provider: Provider = "bedrock"
+    llm_model: str | None = None
+
+    # Bedrock. Without explicit keys the client uses the standard AWS chain: AWS_PROFILE,
+    # ~/.aws, SSO or a role. Keys are for users who prefer to pass them in .env; the
+    # session token comes with temporary keys (SSO, assume-role).
+    aws_region: str = "us-east-1"
+    aws_profile: str | None = None
+    aws_access_key_id: SecretStr | None = None
+    aws_secret_access_key: SecretStr | None = None
+    aws_session_token: SecretStr | None = None
+
+    anthropic_api_key: SecretStr | None = None
+    tavily_api_key: SecretStr | None = None
+    database_url: str = "postgresql://fin:fin@localhost:5433/fin_assist"
+
+    @model_validator(mode="after")
+    def _aws_keys_come_in_pairs(self) -> "Settings":
+        if (self.aws_access_key_id is None) != (self.aws_secret_access_key is None):
+            raise ValueError("set both AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY, or neither")
+        if self.aws_session_token is not None and self.aws_access_key_id is None:
+            raise ValueError("AWS_SESSION_TOKEN needs AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY")
+        return self
+
+    @property
+    def model(self) -> str:
+        """The model id to call: LLM_MODEL if set, otherwise the provider's default."""
+        return self.llm_model or DEFAULT_MODELS[self.llm_provider]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """The process-wide settings, read once."""
+    return Settings()
+
+
+def secret(value: SecretStr | None) -> str | None:
+    """The plain value of an optional secret."""
+    return value.get_secret_value() if value is not None else None
