@@ -7,7 +7,7 @@ the [ADRs](adr/README.md) and only linked here.
 | --- | --- |
 | [M0. Scaffold](#m0-scaffold) | completed |
 | [M1. Parsing the 10-K](#m1-parsing-the-10-k) | completed |
-| [Provider spike](#provider-spike) | planned |
+| [Provider spike](#provider-spike) | completed |
 | [M2. Retrieval](#m2-retrieval) | planned |
 | [M3. Agent](#m3-agent) | planned |
 | [M4. Evaluation and operations](#m4-evaluation-and-operations) | planned |
@@ -48,7 +48,7 @@ the [ADRs](adr/README.md) and only linked here.
   structured output for the plan, a call after the tool budget is used, and how provider errors
   surface.
 - **Accepted when:** each point is answered and the result is written down; an ADR is updated if
-  a point does not hold.
+  a point does not hold. Results: [provider-spike.md](research/provider-spike.md).
 - **Depends on:** M1 (it runs right after it). **Decisions:**
   [0001](adr/0001-claude-through-the-anthropic-sdk.md),
   [0007](adr/0007-langgraph-agent-orchestration.md).

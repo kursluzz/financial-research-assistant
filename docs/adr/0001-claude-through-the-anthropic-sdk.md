@@ -31,8 +31,9 @@ works with LangChain chat models and message types.
   the chat model classes.
 - Bedrock goes through the Converse API, which does not carry every Messages API feature (native
   citation blocks, some prompt-caching controls). Citations do not depend on them: they are our
-  own `[S#]` and `[C#]` ids, checked by the graph. A short spike after M1 checks tool calls,
-  structured output, the tool-budget behaviour and error mapping on Bedrock.
+  own `[S#]` and `[C#]` ids, checked by the graph. Prompt caching itself works through Converse
+  (`cachePoint` blocks). Tool calls, structured output, the tool-budget behaviour, error mapping
+  and caching on Bedrock were checked in a [spike](../research/provider-spike.md).
 - The Anthropic API path is configured but cannot be tested without a key.
 - AWS credentials come from the standard AWS chain or from `.env`; nothing is hardcoded.
 - `fin-assist doctor` sends one small request, so a missing model grant shows up before a query.
