@@ -21,6 +21,8 @@ def build_parser() -> argparse.ArgumentParser:
     parse.add_argument("filing", type=Path, help="the filing's HTML file")
     parse.add_argument("--out", type=Path, help="write the chunks to this .jsonl file")
     parse.add_argument("--tables", type=Path, help="write the tables to this .jsonl file")
+    index = commands.add_parser("index", help="parse a 10-K, embed it and store it for search")
+    index.add_argument("filing", type=Path, help="the filing's HTML file")
     return parser
 
 
@@ -32,6 +34,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if all(result.ok for result in results) else 1
     if args.command == "parse":
         return _parse(args.filing, args.out, args.tables)
+    if args.command == "index":
+        return _index(args.filing)
     build_parser().print_help()
     return 0
 
@@ -52,6 +56,49 @@ def _parse(filing: Path, out: Path | None, tables: Path | None) -> int:
     if tables is not None:
         write_tables(parsed, tables)
         print(f"tables written to {tables}")
+    return 0
+
+
+def _index(filing: Path) -> int:
+    import time
+
+    import psycopg
+
+    from fin_assist.embedding import load_embedder
+    from fin_assist.errors import FinAssistError
+    from fin_assist.indexing import index_filing
+
+    if not filing.is_file():
+        print(f"no such file: {filing}", file=sys.stderr)
+        return 2
+    settings = get_settings()
+    started = time.monotonic()
+    try:
+        embedder = load_embedder(
+            settings.embedding_cache_dir, query_instruction=settings.embedding_query_instruction
+        )
+        with psycopg.connect(settings.database_url, autocommit=True) as connection:
+            result = index_filing(filing, connection, embedder)
+    except psycopg.OperationalError as error:
+        first_line = str(error).strip().splitlines()[0] if str(error).strip() else "no answer"
+        print(
+            f"database: {first_line} (check DATABASE_URL; run docker compose up -d)",
+            file=sys.stderr,
+        )
+        return 1
+    except FinAssistError as error:
+        print(error, file=sys.stderr)
+        return 1
+    parsed = result.filing
+    print(
+        f"indexed {parsed.source_name} as filing {result.filing_id}: {len(parsed.chunks)} chunks "
+        f"({sum(c.kind == 'table' for c in parsed.chunks)} tables), {len(parsed.facts)} XBRL "
+        f"facts, model {embedder.model}, {time.monotonic() - started:.0f} s"
+    )
+    if result.over_limit:
+        print(f"{len(result.over_limit)} inputs longer than the model's window (see diagnostics):")
+        for chunk_id, count in result.over_limit.items():
+            print(f"  - {chunk_id}: {count} tokens")
     return 0
 
 

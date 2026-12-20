@@ -1,11 +1,13 @@
 """`fin-assist doctor`: check that every external dependency is configured and reachable."""
 
 from dataclasses import dataclass
+from pathlib import Path
 
 import anthropic
 import psycopg
 
 from fin_assist.config import Settings
+from fin_assist.embedding import MODEL, EmbeddingError, load_embedder
 from fin_assist.errors import ConfigError
 from fin_assist.llm import LLMClient, make_client
 
@@ -60,6 +62,18 @@ def check_tavily(settings: Settings) -> CheckResult:
     return CheckResult("Tavily", True, "API key is set")
 
 
+def check_embedding_model(cache_dir: Path) -> CheckResult:
+    """The local embedding model must be in its cache folder; this never downloads it."""
+    name = "Embedding model"
+    try:
+        load_embedder(cache_dir, query_instruction=False, local_files_only=True)
+    except EmbeddingError:
+        return CheckResult(
+            name, False, f"{MODEL} is not in {cache_dir}; `fin-assist index` downloads it (67 MB)"
+        )
+    return CheckResult(name, True, f"{MODEL} in {cache_dir}")
+
+
 def run_checks(settings: Settings) -> list[CheckResult]:
     results: list[CheckResult] = []
     try:
@@ -67,6 +81,7 @@ def run_checks(settings: Settings) -> list[CheckResult]:
     except ConfigError as error:
         results.append(CheckResult("LLM", False, str(error)))
     results.append(check_database(settings.database_url))
+    results.append(check_embedding_model(settings.embedding_cache_dir))
     results.append(check_tavily(settings))
     return results
 

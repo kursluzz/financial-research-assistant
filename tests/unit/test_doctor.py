@@ -1,3 +1,4 @@
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
@@ -6,7 +7,13 @@ import httpx2
 import pytest
 
 from fin_assist.config import Settings
-from fin_assist.doctor import CheckResult, check_llm, check_tavily, format_report
+from fin_assist.doctor import (
+    CheckResult,
+    check_embedding_model,
+    check_llm,
+    check_tavily,
+    format_report,
+)
 from fin_assist.llm import LLMClient
 
 
@@ -74,3 +81,10 @@ def test_report_marks_each_check_and_never_shows_secrets() -> None:
     assert "[ OK ] Tavily" in report
     assert "[FAIL] Database" in report
     assert "tvly-x" not in report
+
+
+def test_embedding_check_reports_a_missing_model_without_downloading(tmp_path: Path) -> None:
+    result = check_embedding_model(tmp_path)
+    assert not result.ok
+    assert "fin-assist index` downloads it" in result.detail
+    assert list(tmp_path.iterdir()) == []  # nothing was downloaded

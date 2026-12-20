@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from fin_assist.ingest.chunking import ChunkInput, build_chunks
+from fin_assist.ingest.chunking import WORDS, ChunkInput, SizeLimit, build_chunks
 from fin_assist.ingest.edgar_adapter import EdgarToolsParser, FilingParser
 from fin_assist.ingest.models import (
     Block,
@@ -307,7 +307,14 @@ def _with_xrefs(
     return result
 
 
-def build_filing(html: str, *, source_name: str, sha256: str, parser: FilingParser) -> Filing:
+def build_filing(
+    html: str,
+    *,
+    source_name: str,
+    sha256: str,
+    parser: FilingParser,
+    size: SizeLimit = WORDS,
+) -> Filing:
     raw = parser.parse(insert_page_markers(html))
     layout = assign_pages(raw.blocks)
     located, diagnostics = _sections(raw, layout)
@@ -316,7 +323,7 @@ def build_filing(html: str, *, source_name: str, sha256: str, parser: FilingPars
     risks = _risks(raw, layout, roles, located)
     tables = _tables(raw, blocks)
     chunks = _with_xrefs(
-        build_chunks(_chunk_inputs(blocks, located, risks, tables)), blocks, located
+        build_chunks(_chunk_inputs(blocks, located, risks, tables), size), blocks, located
     )
     diagnostics += list(layout.diagnostics)
     diagnostics += [
@@ -338,12 +345,13 @@ def build_filing(html: str, *, source_name: str, sha256: str, parser: FilingPars
     )
 
 
-def ingest(path: Path, parser: FilingParser | None = None) -> Filing:
-    """Parse the filing at `path`. The file is only read."""
+def ingest(path: Path, parser: FilingParser | None = None, size: SizeLimit = WORDS) -> Filing:
+    """Parse the filing at `path`. The file is only read. `size` limits text chunks."""
     data = path.read_bytes()
     return build_filing(
         data.decode("utf-8"),
         source_name=path.name,
         sha256=hashlib.sha256(data).hexdigest(),
         parser=parser or EdgarToolsParser(),
+        size=size,
     )
