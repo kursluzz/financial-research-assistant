@@ -9,6 +9,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "Oleg" }]
 dependencies = [
     "anthropic[bedrock]>=2.22.0",
+    "edgartools==6.7.0",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
 ]
@@ -34,6 +35,9 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "N", "RUF"]
+# Filings use typographic dashes and quotes ("Note 8 – Income Taxes"); code that matches them
+# has to spell them.
+allowed-confusables = ["–", "—", "’", "‘", "“", "”"]
 
 [tool.pyright]
 include = ["src", "tests"]

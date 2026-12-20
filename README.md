@@ -4,7 +4,8 @@ A command-line agent that answers questions about Apple's 10-K filing. It search
 adds web search when the filing is not enough (current prices, competitors, news), does the
 arithmetic in code, and cites a section and page for every claim.
 
-> Work in progress. Setup and the database work; the document index and the agent come next.
+> Work in progress. Setup, the database and parsing of the filing work; the search index and the
+> agent come next.
 
 ## Requirements
 
@@ -27,6 +28,27 @@ python src/main.py doctor     # checks the model, the database and the Tavily ke
 ```
 
 With [uv](https://docs.astral.sh/uv/): `uv sync`, then `uv run fin-assist doctor`.
+
+## Parsing the filing
+
+The 10-K is in [data/](data/README.md). To see what the parser makes of it:
+
+```bash
+python src/main.py parse data/aapl-20260926.htm --out chunks.jsonl --tables tables.jsonl
+```
+
+It prints a summary (Items, tables, XBRL facts, risk factors, printed pages, diagnostics) and
+writes one JSON object per chunk and per table. The parser
+([EdgarTools](https://github.com/dgunning/edgartools), behind an adapter) works offline and
+leaves the source file unchanged. On top of it the project adds:
+
+- printed page numbers, read from the page footers and checked for sequence;
+- page footers, kept out of the chunks;
+- risk factors and their categories in Item 1A, scored from style and position;
+- tables as JSON: header path per column, the printed value and the exact number, the scale
+  ("in millions") from XBRL or the surrounding text, and the linked XBRL fact;
+- cross-references such as "Note 8" or "Part II, Item 7", resolved to their targets;
+- chunks within one section path (Part > Item > category > risk factor), one chunk per table.
 
 ## Configuration
 
@@ -62,9 +84,10 @@ the marker of the same name, so `uv run pytest -m unit` works the same way.
 After changing dependencies in `pyproject.toml`, run `make lock`: it updates `uv.lock` and
 exports `requirements.txt` and `requirements-dev.txt`, which CI checks against the lock.
 
-## Design decisions
+## Roadmap and design decisions
 
-See [docs/adr/](docs/adr/README.md).
+Milestones and their status are in the [roadmap](docs/roadmap.md); decisions and their reasons
+are in [docs/adr/](docs/adr/README.md).
 
 ## How this was built
 

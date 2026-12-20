@@ -1,6 +1,6 @@
 # 0003. Our own tool-use loop, no agent framework
 
-Status: Accepted
+Status: Superseded by [0007](0007-langgraph-agent-orchestration.md)
 
 ## Context
 
