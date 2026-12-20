@@ -1,37 +1,48 @@
-# 0001. Claude through the Anthropic SDK; Bedrock by default, the Anthropic API as a switch
+# 0001. Claude through LangChain chat models; Bedrock by default, the Anthropic API as a switch
 
-Status: Accepted
+Status: Accepted. Revised when [0007](0007-langgraph-agent-orchestration.md) was accepted: the
+provider switch stays, the client moves from the `anthropic` SDK to LangChain chat models. The
+move is made in M3; until then `fin_assist/llm.py` uses the `anthropic` SDK.
 
 ## Context
 
 The agent needs a model that is good at choosing tools and at citing sources. The project runs
-on Amazon Bedrock; other users may have only an Anthropic API key.
+on Amazon Bedrock; other users may have only an Anthropic API key. The agent graph
+([0007](0007-langgraph-agent-orchestration.md)) runs tools through LangGraph's `ToolNode`, which
+works with LangChain chat models and message types.
 
 ## Decision
 
-- Use Claude through the official `anthropic` Python SDK.
-- `LLM_PROVIDER` chooses the endpoint: `bedrock` (default; Bedrock's `bedrock-runtime` endpoint,
-  through `AnthropicBedrock`) or `anthropic` (the Anthropic API).
-  Both clients expose the same `client.messages.create`, so only `fin_assist/llm.py` knows which
-  one is in use.
+- Use Claude through LangChain chat models: `ChatBedrockConverse` (`langchain-aws`) on Bedrock,
+  `ChatAnthropic` (`langchain-anthropic`) on the Anthropic API.
+- `LLM_PROVIDER` chooses the provider: `bedrock` (default) or `anthropic`. Only
+  `fin_assist/llm.py` knows which one is in use; it returns a chat model, and the graph and
+  `fin-assist doctor` use that one path.
 - The default model is Claude Sonnet 4.6 (`global.anthropic.claude-sonnet-4-6` on Bedrock, a
   global cross-region inference profile). `LLM_MODEL` overrides it. Cheaper models are to be tried
   against the evals before the default changes.
 - This is a switch, not a fallback: a run uses one provider. Failing over in the middle of a
   conversation would mix two accounts and hide a configuration problem.
+- Retries on provider errors are the SDKs' own; a final failure ends the turn as `failed`.
 
 ## Consequences
 
-- Native features of the Messages API are available on both endpoints: tool use, prompt caching,
-  and `search_result` content blocks, which give citations that point at our own chunks.
+- The graph state holds only `langchain-core` messages; Bedrock and Anthropic formats stay inside
+  the chat model classes.
+- Bedrock goes through the Converse API, which does not carry every Messages API feature (native
+  citation blocks, some prompt-caching controls). Citations do not depend on them: they are our
+  own `[S#]` and `[C#]` ids, checked by the graph. A short spike after M1 checks tool calls,
+  structured output, the tool-budget behaviour and error mapping on Bedrock.
+- The Anthropic API path is configured but cannot be tested without a key.
 - AWS credentials come from the standard AWS chain or from `.env`; nothing is hardcoded.
 - `fin-assist doctor` sends one small request, so a missing model grant shows up before a query.
 
 ## Alternatives
 
+- **The `anthropic` SDK directly** (the original decision): every Messages API feature on both
+  endpoints, but a second message format next to the one LangGraph's tool node expects.
 - **LiteLLM or another gateway** to reach OpenAI and others: more providers, but tool calls and
   citations are normalised to the lowest common format. Not needed for one model family.
 - **OpenAI or Gemini as a fallback**: a second tool format and citation format to test.
-- **Bedrock Converse API**: provider-neutral, but it does not carry every Messages API feature.
-- **Bedrock's Messages API endpoint (`bedrock-mantle`, `AnthropicBedrockMantle`)**: the same API
-  as the Anthropic API, but the models we can use were not enabled there for this account.
+- **Bedrock's Messages API endpoint (`bedrock-mantle`)**: the same API as the Anthropic API, but
+  the models we can use were not enabled there for this account.
