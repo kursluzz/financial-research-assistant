@@ -84,9 +84,10 @@ the marker of the same name, so `uv run pytest -m unit` works the same way.
 After changing dependencies in `pyproject.toml`, run `make lock`: it updates `uv.lock` and
 exports `requirements.txt` and `requirements-dev.txt`, which CI checks against the lock.
 
-## Design decisions
+## Roadmap and design decisions
 
-See [docs/adr/](docs/adr/README.md).
+Milestones and their status are in the [roadmap](docs/roadmap.md); decisions and their reasons
+are in [docs/adr/](docs/adr/README.md).
 
 ## How this was built
 
