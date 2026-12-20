@@ -48,6 +48,11 @@ class Settings(BaseSettings):
     # evaluation has compared both settings.
     embedding_query_instruction: bool = True
 
+    # Hybrid search: hits returned, candidates taken from each list, and the RRF constant.
+    retrieval_top_k: int = 8
+    retrieval_candidates: int = 40
+    rrf_k: int = 60
+
     @model_validator(mode="after")
     def _aws_keys_come_in_pairs(self) -> "Settings":
         if (self.aws_access_key_id is None) != (self.aws_secret_access_key is None):
