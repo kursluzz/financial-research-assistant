@@ -8,9 +8,18 @@ agree and no test can be left without a category.
 from collections.abc import Iterator
 from pathlib import Path
 
+import psycopg
 import pytest
+from psycopg import sql
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
+
+from fin_assist.config import Settings
 
 CATEGORIES = ("unit", "integration", "eval", "e2e")
+
+# Tests that need Postgres drop and create only this database, on the server of DATABASE_URL
+# (the project's Compose Postgres by default), so they never touch the working index.
+TEST_DATABASE = "fin_assist_test"
 
 # Every variable Settings reads. Tests start from a clean environment so the developer's real
 # .env or shell cannot change their outcome.
@@ -39,6 +48,18 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[pytest.MonkeyPatch]:
     for name in _SETTINGS_ENV:
         monkeypatch.delenv(name, raising=False)
     yield monkeypatch
+
+
+@pytest.fixture(scope="session")
+def database_url() -> str:
+    """A new, empty test database; its URL."""
+    url = Settings().database_url
+    assert conninfo_to_dict(url).get("dbname") != TEST_DATABASE, "DATABASE_URL is the test DB"
+    with psycopg.connect(url, autocommit=True) as admin:
+        name = sql.Identifier(TEST_DATABASE)
+        admin.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(name))
+        admin.execute(sql.SQL("CREATE DATABASE {}").format(name))
+    return make_conninfo(url, dbname=TEST_DATABASE)
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:

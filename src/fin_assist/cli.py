@@ -30,6 +30,13 @@ def build_parser() -> argparse.ArgumentParser:
     find.add_argument("--mode", choices=["hybrid", "fts", "vector"], default="hybrid")
     find.add_argument("--top-k", type=int, help="number of hits (default RETRIEVAL_TOP_K)")
     find.add_argument("--no-expand", action="store_true", help="do not follow cross-references")
+    evaluate = commands.add_parser(
+        "eval-retrieval", help="measure search on the indexed filing against a question set"
+    )
+    evaluate.add_argument(
+        "--questions", type=Path, default=Path("tests/eval/retrieval_questions.toml")
+    )
+    evaluate.add_argument("--report", type=Path, help="also write the Markdown report here")
     return parser
 
 
@@ -45,6 +52,8 @@ def main(argv: list[str] | None = None) -> int:
         return _index(args.filing)
     if args.command == "search":
         return _search(args)
+    if args.command == "eval-retrieval":
+        return _eval_retrieval(args.questions, args.report)
     build_parser().print_help()
     return 0
 
@@ -157,6 +166,41 @@ def _search(args: argparse.Namespace) -> int:
             print(f"   via {via.reference} in {via.chunk}")
         snippet = " ".join(hit.text.split())
         print(f"   {snippet[:200]}{'...' if len(snippet) > 200 else ''}")
+    return 0
+
+
+def _eval_retrieval(questions_file: Path, report_file: Path | None) -> int:
+    import psycopg
+
+    from fin_assist.embedding import load_embedder
+    from fin_assist.errors import FinAssistError
+    from fin_assist.evals.retrieval import load_questions, report, run
+
+    if not questions_file.is_file():
+        print(f"no such file: {questions_file}", file=sys.stderr)
+        return 2
+    settings = get_settings()
+    questions = load_questions(questions_file)
+    try:
+        embedders = {
+            flag: load_embedder(settings.embedding_cache_dir, query_instruction=flag)
+            for flag in (True, False)
+        }
+        with psycopg.connect(settings.database_url, autocommit=True) as connection:
+            results = run(connection, embedders, questions)
+    except psycopg.OperationalError as error:
+        first_line = str(error).strip().splitlines()[0] if str(error).strip() else "no answer"
+        print(f"database: {first_line} (check DATABASE_URL)", file=sys.stderr)
+        return 1
+    except FinAssistError as error:
+        print(error, file=sys.stderr)
+        return 1
+    targets = sum(len(q.targets) for q in questions)
+    text = report(results, header=f"{len(questions)} questions, {targets} targets.\n")
+    print(text)
+    if report_file is not None:
+        report_file.write_text(text, encoding="utf-8")
+        print(f"report written to {report_file}")
     return 0
 
 

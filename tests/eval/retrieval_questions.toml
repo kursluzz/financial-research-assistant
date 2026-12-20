@@ -1,0 +1,221 @@
+# Retrieval evaluation: questions about Apple's 10-K for fiscal 2026 and where their answers are.
+#
+# A target is a piece of evidence the answer needs. It is found when a hit matches any of its
+# anchors; an anchor matches when every field it gives matches the hit:
+#   section  text in the section path, joined with " > "
+#   text     text in the chunk (case and runs of whitespace ignored)
+#   table    text in the title of the chunk's table
+#   kind     "text" or "table"
+#   page     the page the chunk starts on (the printed page number)
+# Anchors name content, not chunk ids, so they survive changes to chunking. Each one was checked
+# against the filing (data/aapl-20260926.htm).
+#
+# `example` marks the two example queries of the assistant, split into the searches an agent
+# would make. Their targets must all be in the top 8 of hybrid search.
+
+[[question]]
+id = "risks"
+example = 1
+question = "What are the main risk factors Apple discloses in its 10-K?"
+targets = [
+  { name = "a risk factor in Item 1A", anchors = [{ section = "Item 1A. Risk Factors", kind = "text" }] },
+]
+
+[[question]]
+id = "rnd-share"
+example = 1
+question = "What was Apple's research and development expense as a percentage of total net sales?"
+targets = [
+  { name = "R&D row of the operating expenses table", anchors = [
+    { table = "Operating expenses for 2026", text = "45,765", page = 27 },
+  ] },
+  { name = "total net sales of 478,834", anchors = [
+    { table = "CONSOLIDATED STATEMENTS OF OPERATIONS", text = "478,834" },
+    { table = "net sales by category", text = "478,834" },
+    { table = "net sales by reportable segment", text = "478,834" },
+    { section = "Note 2 – Revenue", text = "478,834" },
+  ] },
+]
+
+[[question]]
+id = "gross-margin"
+example = 2
+question = "What was Apple's total gross margin percentage in fiscal 2026?"
+targets = [
+  { name = "gross margin percentage table", anchors = [
+    { table = "gross margin and gross margin percentage", text = "Total gross margin percentage | | 48.8", page = 27 },
+  ] },
+]
+
+[[question]]
+id = "margin-pressure"
+example = 2
+question = "What factors does Apple cite as putting downward pressure on its gross margins?"
+targets = [
+  { name = "risk factor on volatility and downward pressure on gross margins", anchors = [
+    { section = "gross margins and results of operations are subject to volatility and downward pressure" },
+  ] },
+  { name = "MD&A explanation of the Products gross margin", anchors = [
+    { section = "Products Gross Margin", text = "including memory" },
+  ] },
+]
+
+[[question]]
+id = "holders"
+question = "How many shareholders of record did Apple have?"
+targets = [
+  { name = "holders of record", anchors = [{ section = "Holders", text = "shareholders of record", page = 22 }] },
+]
+
+[[question]]
+id = "buybacks"
+question = "How much did Apple spend repurchasing its own shares in fiscal 2026?"
+targets = [
+  { name = "repurchases of 297 million shares for $85.8 billion", anchors = [
+    { section = "Share Repurchase Program", text = "repurchased 297 million shares" },
+    { section = "Capital Return Program", text = "85.8 billion" },
+  ] },
+]
+
+[[question]]
+id = "dividend"
+question = "What is Apple's quarterly cash dividend per share?"
+targets = [
+  { name = "quarterly dividend of $0.27", anchors = [{ text = "quarterly cash dividend was $0.27", page = 28 }] },
+]
+
+[[question]]
+id = "tax-rate"
+question = "What was Apple's effective tax rate for 2026?"
+targets = [
+  { name = "effective tax rate table", anchors = [
+    { table = "Provision for income taxes and effective tax rate", page = 28 },
+    { section = "Note 8 – Income Taxes > Provision for Income Taxes and Effective Tax Rate", kind = "table", text = "Effective tax rate" },
+  ] },
+]
+
+[[question]]
+id = "tax-rate-why"
+question = "Why was Apple's effective tax rate higher in 2026 than in 2025?"
+targets = [
+  { name = "MD&A explanation", anchors = [{ section = "Provision for Income Taxes", text = "effective tax rate for 2026 was higher" }] },
+  { name = "2026 reconciliation to the statutory rate (Note 8)", anchors = [
+    { section = "Note 8 – Income Taxes", text = "Computed statutory federal income tax" },
+  ] },
+]
+
+[[question]]
+id = "unrecognized-tax"
+question = "What were Apple's gross unrecognized tax benefits?"
+targets = [
+  { name = "uncertain tax positions", anchors = [{ section = "Uncertain Tax Positions", text = "gross unrecognized tax benefits" }] },
+]
+
+[[question]]
+id = "state-aid"
+question = "What was the European Commission's State Aid Decision about Apple's taxes in Ireland?"
+targets = [
+  { name = "State Aid Decision section", anchors = [{ section = "European Commission State Aid Decision" }] },
+]
+
+[[question]]
+id = "epic"
+question = "What is the status of the Epic Games lawsuit against Apple?"
+targets = [
+  { name = "Epic Games section", anchors = [{ section = "Epic Games" }] },
+]
+
+[[question]]
+id = "dma"
+question = "What investigations has Apple faced under the EU Digital Markets Act?"
+targets = [
+  { name = "DMA investigations", anchors = [{ section = "Digital Markets Act Investigations" }] },
+]
+
+[[question]]
+id = "cybersecurity"
+question = "Who is responsible for managing cybersecurity risk at Apple?"
+targets = [
+  { name = "Item 1C", anchors = [{ section = "Item 1C. Cybersecurity", text = "Head of Corporate Information Security" }] },
+]
+
+[[question]]
+id = "employees"
+question = "How many full-time equivalent employees does Apple have?"
+targets = [
+  { name = "headcount", anchors = [{ section = "Human Capital", text = "167,000 full-time equivalent employees" }] },
+]
+
+[[question]]
+id = "auditor"
+question = "Who is Apple's independent auditor and how long has it served?"
+targets = [
+  { name = "auditor tenure", anchors = [{ text = "auditor since 2009" }] },
+]
+
+[[question]]
+id = "greater-china"
+question = "How did Greater China net sales change in 2026 and why?"
+targets = [
+  { name = "Greater China segment discussion", anchors = [{ section = "Greater China", text = "Greater China net sales increased" }] },
+]
+
+[[question]]
+id = "iphone-sales"
+question = "What were iPhone net sales in fiscal 2026?"
+targets = [
+  { name = "iPhone net sales of 254,098", anchors = [
+    { table = "net sales by category", text = "254,098" },
+    { section = "Note 2 – Revenue", text = "254,098" },
+  ] },
+]
+
+[[question]]
+id = "segments"
+question = "What were Apple's net sales by reportable segment?"
+targets = [
+  { name = "segment net sales table", anchors = [
+    { table = "net sales by reportable segment" },
+    { section = "Note 14 – Segment Information", kind = "table", text = "Americas" },
+  ] },
+]
+
+[[question]]
+id = "tariffs"
+question = "How have new U.S. tariffs affected Apple?"
+targets = [
+  { name = "tariffs in MD&A", anchors = [{ section = "Tariffs and Other Measures" }] },
+]
+
+[[question]]
+id = "fx-risk"
+question = "How does Apple manage foreign exchange rate risk?"
+targets = [
+  { name = "foreign exchange rate risk", anchors = [{ section = "Foreign Exchange Rate Risk" }] },
+]
+
+[[question]]
+id = "cash"
+question = "How much cash, cash equivalents and marketable securities did Apple hold?"
+targets = [
+  { name = "cash and marketable securities", anchors = [
+    { text = "totaled $136.9 billion" },
+    { table = "Cash, Cash Equivalents and Marketable Securities" },
+  ] },
+]
+
+[[question]]
+id = "leases"
+question = "When do Apple's lease liabilities mature?"
+targets = [
+  { name = "lease maturities table", anchors = [{ table = "Lease liability maturities" }] },
+]
+
+[[question]]
+id = "compute"
+question = "What risks does Apple describe about access to compute capacity for AI?"
+targets = [
+  { name = "compute capacity risk factor", anchors = [
+    { section = "compute capacity and storage resources", text = "compute capacity" },
+  ] },
+]

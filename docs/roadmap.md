@@ -8,7 +8,7 @@ the [ADRs](adr/README.md) and only linked here.
 | [M0. Scaffold](#m0-scaffold) | completed |
 | [M1. Parsing the 10-K](#m1-parsing-the-10-k) | completed |
 | [Provider spike](#provider-spike) | completed |
-| [M2. Retrieval](#m2-retrieval) | planned |
+| [M2. Retrieval](#m2-retrieval) | in review |
 | [M3. Agent](#m3-agent) | planned |
 | [M4. Evaluation and operations](#m4-evaluation-and-operations) | planned |
 | [M5. Documentation](#m5-documentation) | planned |
@@ -64,7 +64,9 @@ the [ADRs](adr/README.md) and only linked here.
 - **Accepted when:** the evaluation runs from one command and its results are recorded; the
   passages needed by the two example questions are retrieved: Apple's top risk factors with its
   R&D share of revenue, and its gross margin with the reasons it gives for margin pressure.
-- **Depends on:** M1. **Decisions:** [0002](adr/0002-postgres-pgvector.md).
+  Results: [retrieval-eval.md](research/retrieval-eval.md).
+- **Depends on:** M1. **Decisions:** [0002](adr/0002-postgres-pgvector.md),
+  [0008](adr/0008-local-embeddings.md), [0009](adr/0009-hybrid-retrieval.md).
 
 ## M3. Agent
 
