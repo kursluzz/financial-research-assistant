@@ -35,7 +35,7 @@ OR_QUERY = r"""
  FROM unnest(tsvector_to_array(to_tsvector('english', %(question)s))) AS lexeme)
 """
 
-_CANDIDATES = (
+CANDIDATE_QUERY = (
     """
 WITH q AS (
     SELECT """
@@ -168,24 +168,33 @@ def search_with_vector(
     mode: Mode = "hybrid",
 ) -> list[Hit]:
     """`search` with the question already embedded, so a caller can reuse its vector."""
-    rows = connection.execute(
-        _CANDIDATES,
-        {
-            "question": question,
-            "vector": "[" + ",".join(repr(float(v)) for v in vector) + "]",
-            "filing_id": filing_id,
-            "sections": list(filters.section_ids),
-            "kind": filters.kind,
-            "prefix": list(filters.path_prefix),
-            "candidates": settings.candidates,
-        },
-    ).fetchall()
+    params = candidate_params(filing_id, question, vector, filters, settings)
+    rows = connection.execute(CANDIDATE_QUERY, params).fetchall()
     by_id = {row[0]: row for row in rows}
     fts = _ranked(rows, 11)
     vec = _ranked(rows, 12)
     lists = {"hybrid": [fts, vec], "fts": [fts], "vector": [vec]}[mode]
     fused = rrf(lists, settings.rrf_k)[: settings.top_k]
     return [_hit(by_id[chunk_id], score) for chunk_id, score in fused]
+
+
+def candidate_params(
+    filing_id: int,
+    question: str,
+    vector: Sequence[float],
+    filters: Filters,
+    settings: SearchSettings,
+) -> dict[str, Any]:
+    """The parameters of the candidate query, `CANDIDATE_QUERY`."""
+    return {
+        "question": question,
+        "vector": "[" + ",".join(repr(float(v)) for v in vector) + "]",
+        "filing_id": filing_id,
+        "sections": list(filters.section_ids),
+        "kind": filters.kind,
+        "prefix": list(filters.path_prefix),
+        "candidates": settings.candidates,
+    }
 
 
 def _ranked(rows: Sequence[tuple[Any, ...]], column: int) -> list[str]:

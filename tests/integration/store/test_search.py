@@ -12,14 +12,17 @@ import pytest
 from fin_assist.indexing import index_filing
 from fin_assist.retrieval.retrieve import retrieve
 from fin_assist.retrieval.search import (
+    CANDIDATE_QUERY,
     OR_QUERY,
     Filters,
     SearchError,
     SearchSettings,
+    candidate_params,
     note_scope,
     resolve_filing,
     search,
 )
+from fin_assist.store.debug import render_sql
 
 from .fakes import FakeEmbedder
 
@@ -186,3 +189,20 @@ def test_expansion_can_be_turned_off(db: psycopg.Connection) -> None:
         expand_references=False,
     )
     assert len(hits) == 1
+
+
+def test_the_rendered_candidate_query_runs_as_it_is(db: psycopg.Connection) -> None:
+    filing_id = resolve_filing(db, FakeEmbedder.model, None)
+    question = "Apple's \"R&D\" spend: O'Neil a\\b?"
+    params = candidate_params(
+        filing_id,
+        question,
+        FakeEmbedder().embed_query(question),
+        Filters(kind="text", path_prefix=("Part II",)),
+        SearchSettings(),
+    )
+    rendered = render_sql(db, CANDIDATE_QUERY, params)
+    assert "%(" not in rendered
+    expected = db.execute(CANDIDATE_QUERY, params).fetchall()
+    assert expected
+    assert db.execute(rendered.encode()).fetchall() == expected
