@@ -1,48 +1,85 @@
+from pathlib import Path
+
+import anthropic
+import httpx2
 import pytest
-from anthropic import Anthropic
-from anthropic.lib.bedrock import AnthropicBedrock
+from langchain_anthropic import ChatAnthropic
+from langchain_aws import ChatBedrockConverse
 
 from fin_assist.config import Settings
 from fin_assist.errors import ConfigError
-from fin_assist.llm import make_client
+from fin_assist.llm import describe_provider_error, make_chat_model
+
+from ..chat_fakes import client_error
 
 
 def make(**values: object) -> Settings:
     return Settings(_env_file=None, **values)  # pyright: ignore[reportCallIssue]
 
 
-def test_bedrock_client_uses_the_configured_region(clean_env: pytest.MonkeyPatch) -> None:
-    client = make_client(make(aws_region="eu-west-1"))
-    assert isinstance(client, AnthropicBedrock)
-    assert str(client.base_url) == "https://bedrock-runtime.eu-west-1.amazonaws.com"
+def test_bedrock_is_the_default_with_the_global_sonnet_profile(
+    clean_env: pytest.MonkeyPatch,
+) -> None:
+    model = make_chat_model(make(aws_region="eu-west-1"))
+    assert isinstance(model, ChatBedrockConverse)
+    assert model.model_id == "global.anthropic.claude-sonnet-4-6"
+    assert model.region_name == "eu-west-1"
+    assert model.temperature == 0
 
 
-def test_bedrock_client_takes_the_aws_profile(clean_env: pytest.MonkeyPatch) -> None:
-    client = make_client(make(aws_profile="research"))
-    assert isinstance(client, AnthropicBedrock)
-    assert client.aws_profile == "research"
+def test_bedrock_takes_the_aws_profile(clean_env: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    config = tmp_path / "config"
+    config.write_text("[profile research]\nregion = us-east-1\n")
+    clean_env.setenv("AWS_CONFIG_FILE", str(config))
+    model = make_chat_model(make(aws_profile="research"))
+    assert isinstance(model, ChatBedrockConverse)
+    assert model.credentials_profile_name == "research"
 
 
-def test_bedrock_client_takes_explicit_keys(clean_env: pytest.MonkeyPatch) -> None:
-    client = make_client(
-        make(
-            aws_access_key_id="AKIA-test",
-            aws_secret_access_key="secret",
-            aws_session_token="token",
-        )
+def test_bedrock_takes_explicit_keys(clean_env: pytest.MonkeyPatch) -> None:
+    model = make_chat_model(
+        make(aws_access_key_id="AKIA-test", aws_secret_access_key="secret", aws_session_token="t")
     )
-    assert isinstance(client, AnthropicBedrock)
-    assert client.aws_access_key == "AKIA-test"
-    assert client.aws_secret_key == "secret"
-    assert client.aws_session_token == "token"
+    assert isinstance(model, ChatBedrockConverse)
+    assert model.aws_access_key_id is not None
+    assert model.aws_access_key_id.get_secret_value() == "AKIA-test"
+    assert model.aws_session_token is not None
+    assert model.aws_session_token.get_secret_value() == "t"
 
 
-def test_anthropic_client_needs_an_api_key(clean_env: pytest.MonkeyPatch) -> None:
+def test_the_anthropic_api_needs_a_key(clean_env: pytest.MonkeyPatch) -> None:
     with pytest.raises(ConfigError, match="ANTHROPIC_API_KEY"):
-        make_client(make(llm_provider="anthropic"))
+        make_chat_model(make(llm_provider="anthropic"))
 
 
-def test_anthropic_client_uses_the_api_key(clean_env: pytest.MonkeyPatch) -> None:
-    client = make_client(make(llm_provider="anthropic", anthropic_api_key="sk-ant-test"))
-    assert isinstance(client, Anthropic)
-    assert client.api_key == "sk-ant-test"
+def test_the_anthropic_api_uses_the_key_and_its_model_name(clean_env: pytest.MonkeyPatch) -> None:
+    model = make_chat_model(make(llm_provider="anthropic", anthropic_api_key="sk-ant-test"))
+    assert isinstance(model, ChatAnthropic)
+    assert model.anthropic_api_key.get_secret_value() == "sk-ant-test"
+    assert model.model == "claude-sonnet-4-6"
+
+
+def test_provider_errors_are_described_with_their_code_and_status() -> None:
+    error = client_error("AccessDeniedException", 403, "no access to this model")
+    assert (
+        describe_provider_error(error)
+        == "AccessDeniedException (HTTP 403): no access to this model"
+    )
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    status = anthropic.APIStatusError(
+        "overloaded", response=httpx2.Response(529, request=request), body=None
+    )
+    assert describe_provider_error(status) == "HTTP 529: overloaded"
+    assert describe_provider_error(anthropic.APIConnectionError(request=request)).startswith(
+        "cannot connect"
+    )
+
+
+def test_a_connection_failure_is_a_provider_error() -> None:
+    import botocore.exceptions
+
+    from fin_assist.llm import PROVIDER_ERRORS
+
+    error = botocore.exceptions.EndpointConnectionError(endpoint_url="https://bedrock.example")
+    assert isinstance(error, PROVIDER_ERRORS)
+    assert "Could not connect" in describe_provider_error(error)

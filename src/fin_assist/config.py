@@ -28,6 +28,8 @@ class Settings(BaseSettings):
 
     llm_provider: Provider = "bedrock"
     llm_model: str | None = None
+    # The longest answer the model may write, in tokens.
+    llm_max_tokens: int = 4096
 
     # Bedrock. Without explicit keys the client uses the standard AWS chain: AWS_PROFILE,
     # ~/.aws, SSO or a role. Keys are for users who prefer to pass them in .env; the
@@ -52,6 +54,14 @@ class Settings(BaseSettings):
     retrieval_top_k: int = 8
     retrieval_candidates: int = 40
     rrf_k: int = 60
+
+    # The agent. Planning adds one model call per question; the choice is made when the graph
+    # is built. A tool round is one model turn that asks for tools, however many it asks for.
+    planning_enabled: bool = True
+    agent_tool_rounds: int = 6
+    # Earlier turns of an interactive session the model sees: question and final answer only.
+    history_turns: int = 5
+    web_search_results: int = 5
 
     @model_validator(mode="after")
     def _aws_keys_come_in_pairs(self) -> "Settings":
