@@ -3,9 +3,12 @@
 import argparse
 import sys
 from pathlib import Path
+from typing import Any
+
+from pydantic import ValidationError
 
 from fin_assist import __version__
-from fin_assist.config import get_settings
+from fin_assist.config import Settings, get_settings
 from fin_assist.doctor import format_report, run_checks
 
 
@@ -37,13 +40,38 @@ def build_parser() -> argparse.ArgumentParser:
         "--questions", type=Path, default=Path("tests/eval/retrieval_questions.toml")
     )
     evaluate.add_argument("--report", type=Path, help="also write the Markdown report here")
+    ask = commands.add_parser("ask", help="answer one question, with checked citations")
+    ask.add_argument("question")
+    _agent_options(ask)
+    chat = commands.add_parser("chat", help="ask questions in an interactive session")
+    _agent_options(chat)
     return parser
+
+
+def _agent_options(parser: argparse.ArgumentParser) -> None:
+    planning = parser.add_mutually_exclusive_group()
+    planning.add_argument(
+        "--plan", dest="planning", action="store_true", default=None, help="plan first"
+    )
+    planning.add_argument(
+        "--no-plan", dest="planning", action="store_false", help="skip the planning step"
+    )
+    parser.add_argument("--quiet", action="store_true", help="do not show the steps as they run")
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    try:
+        settings = get_settings()
+    except ValidationError as error:
+        print(
+            f"invalid settings (.env or environment):\n{_settings_problems(error)}", file=sys.stderr
+        )
+        return 2
+    if args.command in ("ask", "chat"):
+        return _agent(args, settings)
     if args.command == "doctor":
-        results = run_checks(get_settings())
+        results = run_checks(settings)
         print(format_report(results))
         return 0 if all(result.ok for result in results) else 1
     if args.command == "parse":
@@ -202,6 +230,92 @@ def _eval_retrieval(questions_file: Path, report_file: Path | None) -> int:
         report_file.write_text(text, encoding="utf-8")
         print(f"report written to {report_file}")
     return 0
+
+
+def _settings_problems(error: ValidationError) -> str:
+    lines: list[str] = []
+    for problem in error.errors():
+        name = "_".join(str(part) for part in problem["loc"]).upper() or "settings"
+        lines.append(f"  {name}: {problem['msg']}")
+    return "\n".join(lines)
+
+
+def _agent(args: argparse.Namespace, settings: Settings) -> int:
+    import psycopg
+
+    from fin_assist.agent.report import format_result
+    from fin_assist.agent.runtime import open_session
+    from fin_assist.errors import FinAssistError
+
+    progress = None if args.quiet else _show_progress
+    try:
+        with open_session(settings, planning=args.planning) as session:
+            if args.command == "ask":
+                try:
+                    result = session.ask(args.question, progress)
+                except KeyboardInterrupt:
+                    print("\nstopped", file=sys.stderr)
+                    return 130
+                print(format_result(result))
+                return 0 if result.answer else 1
+            print(
+                "Ask about Apple's 10-K for fiscal 2026. Ctrl+C stops a question; "
+                "an empty line, `exit` or Ctrl+D ends the session."
+            )
+            while True:
+                try:
+                    question = input("\n> ").strip()
+                except (EOFError, KeyboardInterrupt):
+                    print()
+                    return 0
+                if question.lower() in ("", "exit", "quit"):
+                    return 0
+                try:
+                    result = session.ask(question, progress)
+                except KeyboardInterrupt:
+                    print(
+                        "\nstopped; this question is left out of the conversation", file=sys.stderr
+                    )
+                    continue
+                print("\n" + format_result(result))
+    except psycopg.OperationalError as error:
+        first_line = str(error).strip().splitlines()[0] if str(error).strip() else "no answer"
+        print(
+            f"database: {first_line} (check DATABASE_URL; run docker compose up -d)",
+            file=sys.stderr,
+        )
+        return 1
+    except FinAssistError as error:
+        print(error, file=sys.stderr)
+        return 1
+
+
+def _show_progress(node: str, update: Any) -> None:
+    """One line per step, on stderr, so the answer on stdout stays clean."""
+    from fin_assist.agent.graph import describe_plan
+    from fin_assist.agent.state import Issue
+
+    if not isinstance(update, dict):
+        return
+    values: dict[str, Any] = update  # pyright: ignore[reportUnknownVariableType]
+    if node == "plan" and values.get("plan") is not None:
+        steps = describe_plan(values["plan"]) or "(no tool needed)"
+        print("plan:\n" + "\n".join(f"  {line}" for line in steps.splitlines()), file=sys.stderr)
+    elif node == "agent":
+        for message in values.get("messages", []):
+            for call in getattr(message, "tool_calls", []):
+                arguments = ", ".join(f"{k}={v!r}" for k, v in call["args"].items())
+                print(f"-> {call['name']}({arguments})", file=sys.stderr)
+    elif node == "validate":
+        issues: list[Issue] = values.get("issues") or []
+        if not issues:
+            print("citation check: passed", file=sys.stderr)
+            return
+        again = "sent back for correction" if "messages" in values else "no more corrections"
+        print(f"citation check: {len(issues)} problem(s), {again}", file=sys.stderr)
+        for issue in issues:
+            text = issue.message if len(issue.message) <= 200 else issue.message[:197] + "..."
+            print(f"  - {text}", file=sys.stderr)
 
 
 if __name__ == "__main__":
