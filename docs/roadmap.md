@@ -9,7 +9,7 @@ the [ADRs](adr/README.md) and only linked here.
 | [M1. Parsing the 10-K](#m1-parsing-the-10-k) | completed |
 | [Provider spike](#provider-spike) | completed |
 | [M2. Retrieval](#m2-retrieval) | completed |
-| [M3. Agent](#m3-agent) | planned |
+| [M3. Agent](#m3-agent) | in review |
 | [M4. Evaluation and operations](#m4-evaluation-and-operations) | planned |
 | [M5. Documentation](#m5-documentation) | planned |
 
@@ -82,6 +82,8 @@ the [ADRs](adr/README.md) and only linked here.
 - **Accepted when:** both example questions get answers whose figures and citations pass
   validation; tool errors and provider errors end in the documented statuses; the graph is tested
   with fake models, without provider calls.
+- **Implemented:** [architecture.md](architecture.md) describes the graph, the tools, the
+  citation check and the statuses as built.
 - **Depends on:** M2 and the provider spike. **Decisions:**
   [0007](adr/0007-langgraph-agent-orchestration.md),
   [0001](adr/0001-claude-through-the-anthropic-sdk.md).

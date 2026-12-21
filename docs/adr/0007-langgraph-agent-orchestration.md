@@ -1,6 +1,7 @@
 # 0007. LangGraph for agent orchestration
 
-Status: Accepted. Supersedes [0003](0003-own-tool-use-loop.md). To be implemented in M3.
+Status: Accepted. Supersedes [0003](0003-own-tool-use-loop.md). Implemented in M3, as described
+in [architecture.md](../architecture.md).
 
 ## Context
 
@@ -43,6 +44,15 @@ be tested node by node.
 - A CLI session is one thread with LangGraph's in-memory checkpointer. History is trimmed to
   whole turns before the current one; the current turn is always kept.
 - Provider retries happen in one layer, the SDK's own. The graph has no retry policy on top.
+
+### Found while implementing
+
+- `ToolNode` gives every call of one model turn the same state, so citation ids cannot be
+  counted from the state. A small ledger held by the session's tools allocates them, and the
+  calls of one turn run in order so that the same calls get the same ids.
+- LangGraph's `add_node`, `compile` and `stream` have partly unknown types for pyright strict.
+  The two modules that call them (`agent/graph.py`, `agent/session.py`) relax only
+  `reportUnknownMemberType`; the rest of the code keeps the project's settings.
 
 ## Consequences
 
