@@ -8,7 +8,7 @@ the [ADRs](adr/README.md) and only linked here.
 | [M0. Scaffold](#m0-scaffold) | completed |
 | [M1. Parsing the 10-K](#m1-parsing-the-10-k) | completed |
 | [Provider spike](#provider-spike) | completed |
-| [M2. Retrieval](#m2-retrieval) | in review |
+| [M2. Retrieval](#m2-retrieval) | completed |
 | [M3. Agent](#m3-agent) | planned |
 | [M4. Evaluation and operations](#m4-evaluation-and-operations) | planned |
 | [M5. Documentation](#m5-documentation) | planned |
