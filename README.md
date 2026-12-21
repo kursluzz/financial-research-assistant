@@ -50,6 +50,29 @@ leaves the source file unchanged. On top of it the project adds:
 - cross-references such as "Note 8" or "Part II, Item 7", resolved to their targets;
 - chunks within one section path (Part > Item > category > risk factor), one chunk per table.
 
+## Indexing and search
+
+```bash
+python src/main.py index data/aapl-20260926.htm     # parse, embed, store in Postgres
+python src/main.py search "What was Apple's effective tax rate?"
+```
+
+`index` embeds the chunks with a local model (`BAAI/bge-small-en-v1.5` through fastembed; about
+65 MB, downloaded on first use into `EMBEDDING_CACHE_DIR`) and replaces any earlier copy of the
+same filing. No chunk is truncated: chunks are sized with the model's tokenizer. Tables are
+stored as JSON next to their chunks.
+
+`search` prints the best chunks with their pages, section path and their rank in each list:
+
+- full-text search and vector search each rank 40 candidates, and reciprocal rank fusion merges
+  them ([ADR 0009](docs/adr/0009-hybrid-retrieval.md));
+- references in the top hits ("Note 8", "Part II, Item 7") bring in up to 4 more chunks from the
+  referenced section, each marked with the reference that led to it (`--no-expand` turns it off);
+- `--section`, `--kind text|table` and `--mode fts|vector|hybrid` narrow or change the search.
+
+`make eval-retrieval` measures search on a set of questions with known answers
+([results](docs/research/retrieval-eval.md)).
+
 ## Configuration
 
 | Variable | Meaning |
@@ -62,6 +85,9 @@ leaves the source file unchanged. On top of it the project adds:
 | `ANTHROPIC_API_KEY` | Only for `LLM_PROVIDER=anthropic` |
 | `TAVILY_API_KEY` | Web search |
 | `DATABASE_URL` | Default matches `docker-compose.yml` |
+| `EMBEDDING_CACHE_DIR` | Where the embedding model is stored; default `~/.cache/fin-assist/models` |
+| `EMBEDDING_QUERY_INSTRUCTION` | Prefix questions with the model's search instruction; default `true` |
+| `RETRIEVAL_TOP_K`, `RETRIEVAL_CANDIDATES`, `RRF_K` | Search: hits returned (8), candidates per list (40), fusion constant (60) |
 
 ## Development
 
@@ -75,7 +101,8 @@ make format             # ruff format + safe fixes
 make check              # lint, pyright, requirements check, tests: what CI runs
 make test-unit          # fast, no services
 make test               # everything except AI evals, which call the model
-make test-eval          # AI quality evals; cost money
+make test-eval          # quality evals; answer evals call the model and cost money
+make eval-retrieval     # search metrics on the indexed filing (local, free)
 ```
 
 Tests live in `tests/unit`, `tests/integration`, `tests/eval` and `tests/e2e`; the folder sets

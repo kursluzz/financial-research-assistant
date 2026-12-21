@@ -7,3 +7,7 @@ class FinAssistError(Exception):
 
 class ConfigError(FinAssistError):
     """A setting is missing or inconsistent; the message names the variable to set."""
+
+
+class IndexingError(FinAssistError):
+    """A parsed filing cannot be indexed as it is; nothing was written."""

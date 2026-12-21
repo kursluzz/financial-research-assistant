@@ -21,6 +21,22 @@ def build_parser() -> argparse.ArgumentParser:
     parse.add_argument("filing", type=Path, help="the filing's HTML file")
     parse.add_argument("--out", type=Path, help="write the chunks to this .jsonl file")
     parse.add_argument("--tables", type=Path, help="write the tables to this .jsonl file")
+    index = commands.add_parser("index", help="parse a 10-K, embed it and store it for search")
+    index.add_argument("filing", type=Path, help="the filing's HTML file")
+    find = commands.add_parser("search", help="show the indexed chunks that best match a question")
+    find.add_argument("question")
+    find.add_argument("--section", action="append", default=[], help="a section id; repeatable")
+    find.add_argument("--kind", choices=["text", "table"])
+    find.add_argument("--mode", choices=["hybrid", "fts", "vector"], default="hybrid")
+    find.add_argument("--top-k", type=int, help="number of hits (default RETRIEVAL_TOP_K)")
+    find.add_argument("--no-expand", action="store_true", help="do not follow cross-references")
+    evaluate = commands.add_parser(
+        "eval-retrieval", help="measure search on the indexed filing against a question set"
+    )
+    evaluate.add_argument(
+        "--questions", type=Path, default=Path("tests/eval/retrieval_questions.toml")
+    )
+    evaluate.add_argument("--report", type=Path, help="also write the Markdown report here")
     return parser
 
 
@@ -32,6 +48,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if all(result.ok for result in results) else 1
     if args.command == "parse":
         return _parse(args.filing, args.out, args.tables)
+    if args.command == "index":
+        return _index(args.filing)
+    if args.command == "search":
+        return _search(args)
+    if args.command == "eval-retrieval":
+        return _eval_retrieval(args.questions, args.report)
     build_parser().print_help()
     return 0
 
@@ -52,6 +74,133 @@ def _parse(filing: Path, out: Path | None, tables: Path | None) -> int:
     if tables is not None:
         write_tables(parsed, tables)
         print(f"tables written to {tables}")
+    return 0
+
+
+def _index(filing: Path) -> int:
+    import time
+
+    import psycopg
+
+    from fin_assist.embedding import load_embedder
+    from fin_assist.errors import FinAssistError
+    from fin_assist.indexing import index_filing
+
+    if not filing.is_file():
+        print(f"no such file: {filing}", file=sys.stderr)
+        return 2
+    settings = get_settings()
+    started = time.monotonic()
+    try:
+        embedder = load_embedder(
+            settings.embedding_cache_dir, query_instruction=settings.embedding_query_instruction
+        )
+        with psycopg.connect(settings.database_url, autocommit=True) as connection:
+            result = index_filing(filing, connection, embedder)
+    except psycopg.OperationalError as error:
+        first_line = str(error).strip().splitlines()[0] if str(error).strip() else "no answer"
+        print(
+            f"database: {first_line} (check DATABASE_URL; run docker compose up -d)",
+            file=sys.stderr,
+        )
+        return 1
+    except FinAssistError as error:
+        print(error, file=sys.stderr)
+        return 1
+    parsed = result.filing
+    print(
+        f"indexed {parsed.source_name} as filing {result.filing_id}: {len(parsed.chunks)} chunks "
+        f"({sum(c.kind == 'table' for c in parsed.chunks)} tables), {len(parsed.facts)} XBRL "
+        f"facts, model {embedder.model}, {time.monotonic() - started:.0f} s"
+    )
+    if result.over_limit:
+        print(f"{len(result.over_limit)} inputs longer than the model's window (see diagnostics):")
+        for chunk_id, count in result.over_limit.items():
+            print(f"  - {chunk_id}: {count} tokens")
+    return 0
+
+
+def _search(args: argparse.Namespace) -> int:
+    import psycopg
+
+    from fin_assist.embedding import load_embedder
+    from fin_assist.errors import FinAssistError
+    from fin_assist.retrieval.retrieve import retrieve
+    from fin_assist.retrieval.search import Filters, SearchSettings
+
+    settings = get_settings()
+    search_settings = SearchSettings(
+        top_k=args.top_k or settings.retrieval_top_k,
+        candidates=settings.retrieval_candidates,
+        rrf_k=settings.rrf_k,
+    )
+    try:
+        embedder = load_embedder(
+            settings.embedding_cache_dir, query_instruction=settings.embedding_query_instruction
+        )
+        with psycopg.connect(settings.database_url, autocommit=True) as connection:
+            hits = retrieve(
+                connection,
+                embedder,
+                args.question,
+                filters=Filters(section_ids=tuple(args.section), kind=args.kind),
+                settings=search_settings,
+                mode=args.mode,
+                expand_references=not args.no_expand,
+            )
+    except psycopg.OperationalError as error:
+        first_line = str(error).strip().splitlines()[0] if str(error).strip() else "no answer"
+        print(f"database: {first_line} (check DATABASE_URL)", file=sys.stderr)
+        return 1
+    except FinAssistError as error:
+        print(error, file=sys.stderr)
+        return 1
+    for position, hit in enumerate(hits, start=1):
+        pages = f"p. {hit.pages.start}" if hit.pages.start is not None else "no page"
+        if hit.pages.end not in (None, hit.pages.start):
+            pages += f"-{hit.pages.end}"
+        ranks = f"fts {hit.fts_rank or '-'}, vector {hit.vector_rank or '-'}, score {hit.score:.4f}"
+        print(f"{position}. {hit.chunk_id} [{hit.kind}] {pages}  ({ranks})")
+        print(f"   {' > '.join(hit.section_path)}")
+        for via in hit.via:
+            print(f"   via {via.reference} in {via.chunk}")
+        snippet = " ".join(hit.text.split())
+        print(f"   {snippet[:200]}{'...' if len(snippet) > 200 else ''}")
+    return 0
+
+
+def _eval_retrieval(questions_file: Path, report_file: Path | None) -> int:
+    import psycopg
+
+    from fin_assist.embedding import load_embedder
+    from fin_assist.errors import FinAssistError
+    from fin_assist.evals.retrieval import load_questions, report, run
+
+    if not questions_file.is_file():
+        print(f"no such file: {questions_file}", file=sys.stderr)
+        return 2
+    settings = get_settings()
+    questions = load_questions(questions_file)
+    try:
+        embedders = {
+            flag: load_embedder(settings.embedding_cache_dir, query_instruction=flag)
+            for flag in (True, False)
+        }
+        with psycopg.connect(settings.database_url, autocommit=True) as connection:
+            results = run(connection, embedders, questions)
+    except psycopg.OperationalError as error:
+        first_line = str(error).strip().splitlines()[0] if str(error).strip() else "no answer"
+        print(f"database: {first_line} (check DATABASE_URL)", file=sys.stderr)
+        return 1
+    except FinAssistError as error:
+        print(error, file=sys.stderr)
+        return 1
+    targets = sum(len(q.targets) for q in questions)
+    text = report(results, header=f"{len(questions)} questions, {targets} targets.\n")
+    print(text)
+    if report_file is not None:
+        report_file.write_text(text, encoding="utf-8")
+        print(f"report written to {report_file}")
     return 0
 
 

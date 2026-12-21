@@ -1,4 +1,4 @@
-from fin_assist.ingest.chunking import MAX_WORDS, ChunkInput, build_chunks
+from fin_assist.ingest.chunking import MAX_WORDS, ChunkInput, build_chunks, tokens
 from fin_assist.ingest.models import Block, BlockKind, Cell, Column, PageSpan, Row, Table
 
 
@@ -91,3 +91,36 @@ def test_a_table_is_one_chunk_however_large() -> None:
     assert chunks[1].table_id == "t1"
     assert len(chunks[1].text.split()) > MAX_WORDS
     assert chunks[1].pages == PageSpan(30, 31)
+
+
+def word_tokens(text: str) -> int:
+    """A stand-in tokenizer: one token per word, plus two special tokens."""
+    return len(text.split()) + 2
+
+
+def test_a_token_limit_counts_the_section_path_too() -> None:
+    path_tokens = word_tokens(" > ".join(PATH)) - 2
+    limit = 2 + path_tokens + 30
+    size = tokens(word_tokens, limit)
+    chunks = build_chunks(
+        [ChunkInput(block(1, words(20)), PATH, 0), ChunkInput(block(2, words(20)), PATH, 0)], size
+    )
+    assert [len(c.text.split()) for c in chunks] == [20, 20]  # 40 words of text do not fit
+    assert all(word_tokens(c.embed_text) <= limit for c in chunks)
+
+
+def test_a_block_too_long_for_the_token_limit_is_split_at_sentences_to_fit() -> None:
+    sentence = words(9) + "."
+    size = tokens(word_tokens, 40)
+    (item,) = [ChunkInput(block(1, " ".join([sentence] * 6)), PATH, 0)]
+    chunks = build_chunks([item], size)
+    assert len(chunks) > 1
+    assert all(word_tokens(c.embed_text) <= 40 for c in chunks)
+    assert " ".join(c.text for c in chunks) == item.block.text  # nothing is dropped
+
+
+def test_a_sentence_longer_than_the_limit_stays_whole_and_the_caller_can_see_it() -> None:
+    size = tokens(word_tokens, 20)
+    (chunk,) = build_chunks([ChunkInput(block(1, words(50) + "."), PATH, 0)], size)
+    assert chunk.text == words(50) + "."
+    assert word_tokens(chunk.embed_text) > 20

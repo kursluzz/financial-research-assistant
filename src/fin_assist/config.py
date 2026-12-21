@@ -1,6 +1,7 @@
 """Settings, read from the environment and from `.env` in the working directory."""
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import SecretStr, model_validator
@@ -40,6 +41,17 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr | None = None
     tavily_api_key: SecretStr | None = None
     database_url: str = "postgresql://fin:fin@localhost:5433/fin_assist"
+
+    # Local embeddings. The model is downloaded once into this folder (about 65 MB).
+    embedding_cache_dir: Path = Path.home() / ".cache" / "fin-assist" / "models"
+    # Prefix questions with BGE's retrieval instruction. Provisional, until the retrieval
+    # evaluation has compared both settings.
+    embedding_query_instruction: bool = True
+
+    # Hybrid search: hits returned, candidates taken from each list, and the RRF constant.
+    retrieval_top_k: int = 8
+    retrieval_candidates: int = 40
+    rrf_k: int = 60
 
     @model_validator(mode="after")
     def _aws_keys_come_in_pairs(self) -> "Settings":

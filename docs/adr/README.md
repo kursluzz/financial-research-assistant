@@ -11,3 +11,5 @@ Each file records one decision: the context, what was decided, what it costs, an
 | [0005](0005-python-version-support.md) | Python 3.11 or newer; CI tests the oldest and the newest | Accepted |
 | [0006](0006-edgartools-behind-an-adapter.md) | EdgarTools for parsing, behind an adapter | Accepted |
 | [0007](0007-langgraph-agent-orchestration.md) | LangGraph for agent orchestration | Accepted |
+| [0008](0008-local-embeddings.md) | Local embeddings with fastembed (bge-small-en-v1.5) | Proposed |
+| [0009](0009-hybrid-retrieval.md) | Hybrid retrieval with rank fusion and one level of cross-references | Proposed |

@@ -13,7 +13,7 @@ EXPORT_DEV := uv export --no-hashes --only-dev --no-emit-project --format requir
 .PHONY: help install doctor \
 	db-up db-down db-logs db-psql db-reset \
 	format lint typecheck check \
-	test test-unit test-integration test-eval test-e2e test-all \
+	test test-unit test-integration test-eval test-e2e test-all eval-retrieval \
 	lock requirements requirements-check clean
 
 help: ## List the targets
@@ -73,7 +73,7 @@ test-unit: ## Unit tests; no services needed
 test-integration: db-up ## Integration tests against Postgres
 	$(RUN) pytest -m integration
 
-test-eval: ## AI quality evals; call the model and cost money
+test-eval: db-up ## Quality evals; the answer evals call the model and cost money
 	$(RUN) pytest -m eval
 
 test-e2e: db-up ## End-to-end CLI runs
@@ -81,6 +81,9 @@ test-e2e: db-up ## End-to-end CLI runs
 
 test-all: db-up ## Every test, evals included
 	$(RUN) pytest
+
+eval-retrieval: db-up ## Measure search on the indexed filing; prints the metrics table
+	$(RUN) fin-assist eval-retrieval
 
 ## --- Dependencies ---
 
