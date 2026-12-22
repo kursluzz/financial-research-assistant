@@ -2,10 +2,34 @@
 
 A command-line agent that answers questions about Apple's 10-K filing. It searches the filing,
 adds web search when the filing is not enough (current prices, competitors, news), does the
-arithmetic in code, and cites a section and page for every claim.
+arithmetic in code, and cites a section and page for every claim. Each answer is checked before
+it is shown: every figure must be stated by a source it cites or computed by a calculation tool.
 
-> Work in progress. Parsing, search and the agent work; answer evaluations and a container image
-> come next.
+An excerpt of a real run ([full output](docs/examples/q1-risk-factors-and-r-and-d.md)):
+
+```text
+$ python src/main.py ask "What are Apple's top 3 risk factors mentioned in their latest 10-K, and what percentage of total revenue did they spend on R&D?"
+plan:
+  1. document_qa: Find the top 3 risk factors mentioned in Apple's fiscal 2026 10-K (Item 1A).
+  2. document_qa: Find Apple's total revenue and R&D expense from the financial statements or MD&A.
+  3. calculate: Calculate R&D as a percentage of total revenue.
+-> document_qa(query='top risk factors', items=['1A'], kind='text')
+-> document_qa(query='total net sales revenue and R&D research development expense', items=['8'], kind='table')
+-> calculate(operation='percentage', inputs=['cell:t00519/r10/c3', 'cell:t00519/r3/c3'], ...)
+citation check: passed
+...
+In fiscal 2026, Apple spent $45.8 billion on research and development against $478.8 billion
+in total net sales [S13], representing 9.6% of total revenue [C1].
+...
+Calculations
+  [C1] R&D as a percentage of total net sales, fiscal 2026 = 9.56% (a / b * 100)
+       a = Research and development | Years Ended / September 26, 2026: 45,765 (cell:t00519/r10/c3, [S13], p. 32)
+       b = Total net sales | Years Ended / September 26, 2026: 478,834 (cell:t00519/r3/c3, [S13], p. 32)
+
+Status: answered (the answer passed the citation check)
+```
+
+Example outputs for both example questions and three more: [docs/examples/](docs/examples/README.md).
 
 ## Requirements
 
@@ -14,6 +38,7 @@ arithmetic in code, and cites a section and page for every claim.
   to your own server
 - Access to Claude on Amazon Bedrock, or an Anthropic API key
 - A Tavily API key (free tier) for web search
+- Optional: a Langfuse project for tracing (free tier)
 
 ## Setup
 
@@ -22,83 +47,142 @@ git clone https://github.com/kursluzz/financial-research-assistant.git
 cd financial-research-assistant
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env          # then fill in the values
-docker compose up -d          # Postgres with pgvector on 127.0.0.1:5433
-python src/main.py doctor     # checks the model, the database and the Tavily key
+cp .env.example .env                              # then fill in the values
+docker compose up -d                              # Postgres with pgvector on 127.0.0.1:5433
+python src/main.py doctor                         # checks the model, the database and the keys
+python src/main.py index data/aapl-20260926.htm   # parse, embed and store the 10-K
 ```
 
-With [uv](https://docs.astral.sh/uv/): `uv sync`, then `uv run fin-assist doctor`.
+The 10-K is already in [data/](data/README.md), with its EDGAR source URL and hash. `index`
+downloads the embedding model on first use (about 65 MB) and takes about a minute; until then
+`doctor` reports the embedding model as missing. With
+[uv](https://docs.astral.sh/uv/): `uv sync`, then `uv run fin-assist doctor` and so on.
 
-## Parsing the filing
-
-The 10-K is in [data/](data/README.md). To see what the parser makes of it:
-
-```bash
-python src/main.py parse data/aapl-20260926.htm --out chunks.jsonl --tables tables.jsonl
-```
-
-It prints a summary (Items, tables, XBRL facts, risk factors, printed pages, diagnostics) and
-writes one JSON object per chunk and per table. The parser
-([EdgarTools](https://github.com/dgunning/edgartools), behind an adapter) works offline and
-leaves the source file unchanged. On top of it the project adds:
-
-- printed page numbers, read from the page footers and checked for sequence;
-- page footers, kept out of the chunks;
-- risk factors and their categories in Item 1A, scored from style and position;
-- tables as JSON: header path per column, the printed value and the exact number, the scale
-  ("in millions") from XBRL or the surrounding text, and the linked XBRL fact;
-- cross-references such as "Note 8" or "Part II, Item 7", resolved to their targets;
-- chunks within one section path (Part > Item > category > risk factor), one chunk per table.
-
-## Indexing and search
-
-```bash
-python src/main.py index data/aapl-20260926.htm     # parse, embed, store in Postgres
-python src/main.py search "What was Apple's effective tax rate?"
-```
-
-`index` embeds the chunks with a local model (`BAAI/bge-small-en-v1.5` through fastembed; about
-65 MB, downloaded on first use into `EMBEDDING_CACHE_DIR`) and replaces any earlier copy of the
-same filing. No chunk is truncated: chunks are sized with the model's tokenizer. Tables are
-stored as JSON next to their chunks.
-
-`search` prints the best chunks with their pages, section path and their rank in each list:
-
-- full-text search and vector search each rank 40 candidates, and reciprocal rank fusion merges
-  them ([ADR 0009](docs/adr/0009-hybrid-retrieval.md));
-- references in the top hits ("Note 8", "Part II, Item 7") bring in up to 4 more chunks from the
-  referenced section, each marked with the reference that led to it (`--no-expand` turns it off);
-- `--section`, `--kind text|table` and `--mode fts|vector|hybrid` narrow or change the search.
-
-`make eval-retrieval` measures search on a set of questions with known answers
-([results](docs/research/retrieval-eval.md)).
+For Claude on Bedrock, the AWS credentials come from the standard chain (`~/.aws`, SSO, a
+role, or keys in `.env`); set `AWS_REGION`. For the Anthropic API instead, set
+`LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`.
 
 ## Asking questions
 
 ```bash
+python src/main.py                                # interactive session (same as `chat`)
 python src/main.py ask "What are Apple's top 3 risk factors mentioned in their latest 10-K, and what percentage of total revenue did they spend on R&D?"
 python src/main.py ask "How does Apple's gross margin compare to Microsoft's current gross margin, and what reasons does Apple cite in their 10-K for any margin pressure?"
-python src/main.py chat       # several questions in one conversation
 ```
 
-The filing must be indexed first (`index`, above). The agent plans the question, searches the
-filing, searches the web for what the filing cannot answer (other companies, current data), and
-computes derived figures with a `calculate` tool that takes table cells and XBRL facts by
-reference, never numbers typed by the model (a web figure goes in as a quote that must match the
-page). Each answer is checked before it is shown: every
-`[S#]` and `[C#]` must come from this question's tool results, and every figure must be stated
-by what it cites or computed by `calculate`. An answer that fails goes back to the model once.
+The steps go to stderr as they run (the plan, each tool call, the citation check); the answer,
+its sources and calculations, and its status go to stdout:
 
-The steps are shown on stderr as they run; the answer, its sources and calculations, and its
-status go to stdout:
-
-- `answered`: the answer passed the check;
+- `answered`: the answer passed the citation check;
 - `partial`: the answer is shown with the problems the check could not get fixed;
 - `exhausted`: the tool budget ran out before an answer;
-- `failed`: the model could not be reached, or planning failed.
+- `failed`: no answer; the reason is shown (for example, the model could not be reached).
 
-`--no-plan` skips the planning step; `--quiet` hides the steps. How it works, node by node:
+Options: `--no-plan` skips the planning step, `--quiet` hides the steps, `-v` / `--verbose`
+logs each tool result, calculation and the final status.
+
+The two example questions also run end to end in the tests, through the CLI with a scripted
+model and fake search results: `pytest tests/e2e`.
+
+## How it works
+
+```mermaid
+flowchart LR
+    Q[question] --> P[plan]
+    P --> A[agent: Claude]
+    A -->|tool calls| T[tools]
+    T --> A
+    A -->|answer| V[citation check]
+    V -->|problems, once| A
+    V --> F[status and answer]
+    T --- D[(document_qa:<br/>10-K in Postgres)]
+    T --- W[web_search:<br/>Tavily]
+    T --- C[calculate:<br/>Decimal]
+```
+
+- **Graph.** A LangGraph `StateGraph`, built by hand: `plan -> agent <-> tools -> validate ->
+  finalize` ([ADR 0007](docs/adr/0007-langgraph-agent-orchestration.md)). The planner writes up
+  to 5 steps, each naming one tool, and the plan is shown before anything runs. The agent node
+  calls Claude with the three tools bound; LangGraph's `ToolNode` runs the calls it asks for.
+- **Tools.** Three LangChain `StructuredTool`s with Pydantic input schemas, created in
+  `agent/tools.py` and bound to the model with `bind_tools`. Their descriptions are prompt
+  files.
+  - `document_qa` searches the indexed 10-K: hybrid full-text and vector search, an optional
+    filter by Item, tables with their cells, cross-references followed. Each result is a source
+    `[S#]` with its section path and printed page.
+  - `web_search` calls Tavily; each page is a source `[S#]` marked as third-party and
+    unverified.
+  - `calculate` takes references, not numbers: table cells (`cell:t00519/r10/c3`), XBRL facts
+    (`fact:f-91`), earlier calculations (`calc:C1`) or a figure quoted from a web page
+    (`quote:S7/68.8%`, accepted only if the page states it). It computes with `Decimal` and
+    returns a calculation `[C#]` with its inputs and pages.
+- **Which tool.** The model decides, guided by the planner and system prompts: anything about
+  Apple from the filing; other companies, market data and news from the web; every derived
+  figure through `calculate`. "Apple's risk factors" plans a filing search, "Apple's current
+  stock price" a web search, "Apple's P/E against Microsoft's" Apple's earnings per share from
+  the filing, the share price from the web, then `calculate`.
+- **Citation check.** A deterministic check (`agent/citations.py`): every `[S#]`/`[C#]` must come
+  from this question's tool results, and every figure in a sentence must appear in a source the
+  sentence cites or be the result of a cited calculation. An answer that fails goes back to
+  the model once with the problems listed; if it still fails, it is shown as `partial` with
+  warnings.
+- **Errors.** Tool errors (bad input, search unavailable, Tavily down) go back to the model as
+  tool results it can act on. Provider errors (throttling, access denied) end the question as
+  `failed` with the reason; the SDK has already retried. Information that cannot be found is
+  answered as not found: the prompts forbid filling gaps from memory.
+- **Prompts.** Every text the model reads is a Markdown file in
+  [src/fin_assist/agent/prompts/](src/fin_assist/agent/prompts/): `system.md`, `planner.md`,
+  `tools.md`, one `tool_*.md` per tool description, `correction.md`, `budget.md` and
+  `plan_context.md`. They live inside the package so they are installed with it.
+
+The full description, node by node, with the state, the statuses and the known limits:
 [docs/architecture.md](docs/architecture.md).
+
+### Document processing
+
+The parser ([EdgarTools](https://github.com/dgunning/edgartools), behind an adapter;
+[ADR 0006](docs/adr/0006-edgartools-behind-an-adapter.md)) works offline. On top of it the
+project adds:
+
+- printed page numbers, read from the page footers and checked for sequence;
+- risk factors and their categories in Item 1A;
+- tables as JSON: header path per column, the printed value and the exact number, the scale
+  ("in millions") from XBRL or the surrounding text, and the linked XBRL fact;
+- cross-references such as "Note 8" or "Part II, Item 7", resolved to their targets;
+- chunks that never cross a section path (Part > Item > category > risk factor), sized by the
+  embedding model's tokenizer, one chunk per table.
+
+```bash
+python src/main.py parse data/aapl-20260926.htm --out chunks.jsonl --tables tables.jsonl
+python src/main.py search "What was Apple's effective tax rate?"   # retrieval alone
+make eval-retrieval        # recall and MRR on 24 questions with known answers
+```
+
+Search runs full-text and vector search (40 candidates each), merges them with reciprocal rank
+fusion ([ADR 0009](docs/adr/0009-hybrid-retrieval.md)) and follows cross-references in the top
+hits. Retrieval results: [docs/research/retrieval-eval.md](docs/research/retrieval-eval.md).
+
+### Project layout
+
+| Path | Contents |
+| --- | --- |
+| `src/main.py` | Entry point for `python src/main.py`; the same as the `fin-assist` command |
+| `src/fin_assist/cli.py` | Commands: `chat`, `ask`, `doctor`, `parse`, `index`, `search`, `eval-retrieval` |
+| `src/fin_assist/agent/` | The agent: `graph.py`, `tools.py`, `calculate.py`, `citations.py`, `session.py`, `tracing.py`, `prompts/` |
+| `src/fin_assist/ingest/` | Parsing the 10-K: sections, pages, risk factors, tables, cross-references, chunks |
+| `src/fin_assist/retrieval/`, `store/` | Hybrid search, cross-reference expansion, the Postgres schema and repository |
+| `src/fin_assist/llm.py`, `config.py`, `doctor.py` | Chat model, settings from `.env`, service checks |
+| `data/` | The 10-K |
+| `tests/` | `unit`, `integration` (Postgres), `e2e` (both example questions through the CLI), `eval` |
+| `docs/` | [Architecture](docs/architecture.md), [ADRs](docs/adr/README.md), [roadmap](docs/roadmap.md), research notes, [examples](docs/examples/README.md) |
+
+## Tracing (optional)
+
+With `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` in `.env`, every question is a trace in
+[Langfuse](https://langfuse.com): the plan, each model call with its prompts, tokens and cost,
+each tool call with its result, and the final status as a tag. A `chat` session is one
+Langfuse session. The link to the trace is printed after each answer. Without the keys,
+nothing is sent; with them, the questions, prompts and tool results go to the Langfuse server.
 
 ## Configuration
 
@@ -112,6 +196,8 @@ status go to stdout:
 | `ANTHROPIC_API_KEY` | Only for `LLM_PROVIDER=anthropic` |
 | `TAVILY_API_KEY` | Web search |
 | `DATABASE_URL` | Default matches `docker-compose.yml` |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | Optional; tracing is on when both are set |
+| `LANGFUSE_BASE_URL` | Default `https://cloud.langfuse.com` |
 | `EMBEDDING_CACHE_DIR` | Where the embedding model is stored; default `~/.cache/fin-assist/models` |
 | `EMBEDDING_QUERY_INSTRUCTION` | Prefix questions with the model's search instruction; default `true` |
 | `RETRIEVAL_TOP_K`, `RETRIEVAL_CANDIDATES`, `RRF_K` | Search: hits returned (8), candidates per list (40), fusion constant (60) |
@@ -121,6 +207,36 @@ status go to stdout:
 | `HISTORY_TURNS` | Earlier turns of a `chat` session the model sees; default 5 |
 | `WEB_SEARCH_RESULTS` | Pages per web search; default 5 |
 
+## Dependencies
+
+| Package | Used for | Why this one |
+| --- | --- | --- |
+| `langgraph` | The agent graph | Explicit nodes and routing that can be tested with a fake model; checkpointed state for conversations ([ADR 0007](docs/adr/0007-langgraph-agent-orchestration.md)) |
+| `langchain-aws`, `langchain-anthropic`, `langchain-core` | Claude as a chat model, tools | One interface for Bedrock and the Anthropic API, with tool binding and structured output ([ADR 0001](docs/adr/0001-claude-through-the-anthropic-sdk.md)) |
+| `anthropic`, `botocore` | Provider errors | The exception types that end a question as `failed` with its reason |
+| `edgartools` | Parsing the 10-K | Understands SEC filings: Items, tables, inline XBRL facts; works offline ([ADR 0006](docs/adr/0006-edgartools-behind-an-adapter.md)) |
+| `fastembed` | Embeddings | A small local model (`bge-small-en-v1.5`, ONNX): no GPU, no API key ([ADR 0008](docs/adr/0008-local-embeddings.md)) |
+| `psycopg` + Postgres with pgvector | Index and search | Vector and full-text search in one database, with SQL filters on section and kind ([ADR 0002](docs/adr/0002-postgres-pgvector.md)) |
+| `tavily-python`, `requests` | Web search | Results with page excerpts in one call, made for agents; `requests` for its network errors |
+| `pydantic-settings` | Settings | Typed settings from `.env` and the environment, validated at start |
+| `langfuse` | Tracing (optional) | Traces LangChain and LangGraph runs through a callback handler, with token cost; free cloud tier or self-hosted |
+
+Development: `ruff` (lint and format), `pyright` (strict), `pytest`. The locked versions are in
+`uv.lock`; `requirements.txt` and `requirements-dev.txt` are exported from it.
+
+## Limitations
+
+- One filing: Apple's 10-K for fiscal 2026. The parser's additions are tested on this filing
+  only.
+- The citation check is a heuristic. It checks that each figure appears in a cited source or a
+  cited calculation; it does not check that a reason or a name is what the source says.
+- Web figures can be traced to the page they came from but are not verified; the model may pick
+  an aggregator over a company's own filing.
+- Answers are not evaluated automatically against a reference set yet; retrieval is
+  ([results](docs/research/retrieval-eval.md)).
+- Conversations live in memory and end with the process.
+- More: [docs/architecture.md](docs/architecture.md#known-limits).
+
 ## Development
 
 `make` lists the developer commands; each runs through uv.
@@ -128,17 +244,17 @@ status go to stdout:
 ```bash
 make install            # .venv with the locked dependencies and dev tools
 make db-up              # Postgres + pgvector, waits until healthy (db-down, db-reset, db-psql)
-make doctor             # model, database and Tavily key
+make doctor             # model, database, keys
 make format             # ruff format + safe fixes
 make check              # lint, pyright, requirements check, tests: what CI runs
 make test-unit          # fast, no services
-make test               # everything except AI evals, which call the model
-make test-eval          # quality evals; answer evals call the model and cost money
+make test               # everything except evals
 make eval-retrieval     # search metrics on the indexed filing (local, free)
 ```
 
 Tests live in `tests/unit`, `tests/integration`, `tests/eval` and `tests/e2e`; the folder sets
-the marker of the same name, so `uv run pytest -m unit` works the same way.
+the marker of the same name, so `uv run pytest -m unit` works the same way. No test calls a
+model provider: the agent tests use a scripted chat model.
 
 After changing dependencies in `pyproject.toml`, run `make lock`: it updates `uv.lock` and
 exports `requirements.txt` and `requirements-dev.txt`, which CI checks against the lock.

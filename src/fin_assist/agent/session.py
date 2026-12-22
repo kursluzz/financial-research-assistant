@@ -17,6 +17,7 @@ from langchain_core.runnables import RunnableConfig
 from fin_assist.agent.citations import cited_ids
 from fin_assist.agent.graph import Graph
 from fin_assist.agent.state import Calculation, Plan, Source, Status, new_turn
+from fin_assist.agent.tracing import NoTracer, Tracer
 
 # Called with each node's name and its state update while a turn runs (for progress output).
 OnUpdate = Callable[[str, Any], None]
@@ -30,6 +31,7 @@ class TurnResult:
     plan: Plan | None = None
     sources: Mapping[str, Source] = field(default_factory=dict[str, Source])
     calculations: Mapping[str, Calculation] = field(default_factory=dict[str, Calculation])
+    trace_url: str | None = None  # the question's trace in Langfuse, when tracing is on
 
     def cited_sources(self) -> list[Source]:
         """The sources the answer cites, in order of first citation."""
@@ -41,10 +43,19 @@ class TurnResult:
 
 
 class Session:
-    def __init__(self, graph: Graph, *, tool_rounds: int, thread_id: str | None = None) -> None:
+    def __init__(
+        self,
+        graph: Graph,
+        *,
+        tool_rounds: int,
+        thread_id: str | None = None,
+        tracer: Tracer | None = None,
+    ) -> None:
         self.graph = graph
+        self.thread_id = thread_id or str(uuid.uuid4())
+        self.tracer: Tracer = tracer or NoTracer()
         self.config: RunnableConfig = {
-            "configurable": {"thread_id": thread_id or str(uuid.uuid4())},
+            "configurable": {"thread_id": self.thread_id},
             # Each tool round is two steps (agent, tools); the rest is a fixed handful.
             "recursion_limit": 2 * tool_rounds + 20,
             # The tool calls of one model turn run one after another, in the order asked, so the
@@ -54,16 +65,21 @@ class Session:
 
     def ask(self, question: str, on_update: OnUpdate | None = None) -> TurnResult:
         """Run one turn and return how it ended."""
-        for chunk in self.graph.stream(new_turn(question), self.config, stream_mode="updates"):
-            if on_update is not None:
-                for node, update in chunk.items():
-                    on_update(node, update)
-        values = self.graph.get_state(self.config).values
-        return TurnResult(
-            status=values["status"],
-            answer=values["answer"],
-            warnings=tuple(values["warnings"]),
-            plan=values["plan"],
-            sources=values["sources"],
-            calculations=values["calculations"],
-        )
+        with self.tracer.turn(question, self.thread_id) as trace:
+            config: RunnableConfig = {**self.config, "callbacks": list(trace.callbacks)}
+            for chunk in self.graph.stream(new_turn(question), config, stream_mode="updates"):
+                if on_update is not None:
+                    for node, update in chunk.items():
+                        on_update(node, update)
+            values = self.graph.get_state(self.config).values
+            result = TurnResult(
+                status=values["status"],
+                answer=values["answer"],
+                warnings=tuple(values["warnings"]),
+                plan=values["plan"],
+                sources=values["sources"],
+                calculations=values["calculations"],
+                trace_url=trace.url,
+            )
+            trace.finish(result.status, result.answer, result.warnings)
+        return result

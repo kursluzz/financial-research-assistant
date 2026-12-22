@@ -1,6 +1,7 @@
 """Command line entry point: `fin-assist` or `python src/main.py`."""
 
 import argparse
+import logging
 import sys
 from pathlib import Path
 from typing import Any
@@ -57,10 +58,18 @@ def _agent_options(parser: argparse.ArgumentParser) -> None:
         "--no-plan", dest="planning", action="store_false", help="skip the planning step"
     )
     parser.add_argument("--quiet", action="store_true", help="do not show the steps as they run")
+    parser.add_argument(
+        "-v", "--verbose", action="store_true", help="log tool calls and their results to stderr"
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.command is None:
+        # `fin-assist` alone starts an interactive session.
+        args = parser.parse_args(["chat"])
+    _configure_logging(verbose=getattr(args, "verbose", False))
     try:
         settings = get_settings()
     except ValidationError as error:
@@ -80,10 +89,18 @@ def main(argv: list[str] | None = None) -> int:
         return _index(args.filing)
     if args.command == "search":
         return _search(args)
-    if args.command == "eval-retrieval":
-        return _eval_retrieval(args.questions, args.report)
-    build_parser().print_help()
-    return 0
+    return _eval_retrieval(args.questions, args.report)
+
+
+def _configure_logging(*, verbose: bool) -> None:
+    """Warnings and errors go to stderr; `--verbose` adds this application's info messages.
+
+    Libraries stay at warning level, so `--verbose` shows the agent's own steps, not HTTP traffic.
+    """
+    logging.basicConfig(
+        level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
+    logging.getLogger("fin_assist").setLevel(logging.INFO if verbose else logging.WARNING)
 
 
 def _parse(filing: Path, out: Path | None, tables: Path | None) -> int:
@@ -249,7 +266,7 @@ def _agent(args: argparse.Namespace, settings: Settings) -> int:
 
     progress = None if args.quiet else _show_progress
     try:
-        with open_session(settings, planning=args.planning) as session:
+        with open_session(settings, planning=args.planning, command=args.command) as session:
             if args.command == "ask":
                 try:
                     result = session.ask(args.question, progress)
@@ -257,6 +274,7 @@ def _agent(args: argparse.Namespace, settings: Settings) -> int:
                     print("\nstopped", file=sys.stderr)
                     return 130
                 print(format_result(result))
+                _show_trace(result.trace_url)
                 return 0 if result.answer else 1
             print(
                 "Ask about Apple's 10-K for fiscal 2026. Ctrl+C stops a question; "
@@ -278,6 +296,7 @@ def _agent(args: argparse.Namespace, settings: Settings) -> int:
                     )
                     continue
                 print("\n" + format_result(result))
+                _show_trace(result.trace_url)
     except psycopg.OperationalError as error:
         first_line = str(error).strip().splitlines()[0] if str(error).strip() else "no answer"
         print(
@@ -288,6 +307,11 @@ def _agent(args: argparse.Namespace, settings: Settings) -> int:
     except FinAssistError as error:
         print(error, file=sys.stderr)
         return 1
+
+
+def _show_trace(url: str | None) -> None:
+    if url is not None:
+        print(f"trace: {url}", file=sys.stderr)
 
 
 def _show_progress(node: str, update: Any) -> None:

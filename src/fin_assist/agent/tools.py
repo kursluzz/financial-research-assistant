@@ -10,6 +10,7 @@ turn the same state, from before the turn, so the ids cannot be counted from the
 """
 
 import hashlib
+import logging
 import threading
 from collections.abc import Callable, Mapping, Sequence
 from decimal import Decimal
@@ -28,6 +29,8 @@ from fin_assist.agent.prompts import load
 from fin_assist.agent.state import Calculation, CalculationInput, Operation, Source
 from fin_assist.agent.web import WebResult, WebSearch, WebSearchError
 from fin_assist.retrieval.search import Hit, SearchError
+
+log = logging.getLogger(__name__)
 
 
 class Ledger:
@@ -104,6 +107,7 @@ def build_tools(filing: FilingIndex, web: WebSearch | None, ledger: Ledger) -> l
         except psycopg.Error as error:
             return _error(tool_call_id, f"document_qa: the index cannot be read: {error}")
         if not hits:
+            log.info("document_qa %r: no results", query)
             return _reply(
                 tool_call_id, f'No results in the filing for "{query}"; try other words.', {}
             )
@@ -111,6 +115,7 @@ def build_tools(filing: FilingIndex, web: WebSearch | None, ledger: Ledger) -> l
             (s := _filing_source(ledger.source_id(f"filing:{hit.chunk_id}"), hit)).id: s
             for hit in hits
         }
+        log.info("document_qa %r: %d results, %s", query, len(sources), " ".join(sources))
         header = (
             f'{len(hits)} results from Apple\'s fiscal 2026 Form 10-K for "{query}". '
             "Cite each by its id."
@@ -126,11 +131,17 @@ def build_tools(filing: FilingIndex, web: WebSearch | None, ledger: Ledger) -> l
         except WebSearchError as error:
             return _error(tool_call_id, f"web_search: {error}")
         if not results:
+            log.info("web_search %r: no results", query)
             return _reply(tool_call_id, f'No web results for "{query}".', {})
         sources = {
             (s := _web_source(ledger.source_id(_web_key(result)), result)).id: s
             for result in results
         }
+        log.info(
+            "web_search %r: %s",
+            query,
+            ", ".join(f"{i} {src.location}" for i, src in sources.items()),
+        )
         header = (
             f'{len(results)} web results for "{query}". These are third-party pages, not '
             "Apple's filing, and are not verified. Cite each by its id."
@@ -170,6 +181,7 @@ def build_tools(filing: FilingIndex, web: WebSearch | None, ledger: Ledger) -> l
             display=result.display,
             unit=result.unit,
         )
+        log.info("calculate %s: %s = %s", calculation.id, description, calculation.display)
         return Command(
             update={
                 "calculations": {calculation.id: calculation},
@@ -289,6 +301,7 @@ def _reply(tool_call_id: str, content: str, sources: Mapping[str, Source]) -> Co
 
 
 def _error(tool_call_id: str, message: str) -> Command[Any]:
+    log.warning("tool error, sent back to the model: %s", message)
     return Command(
         update={"messages": [ToolMessage(message, tool_call_id=tool_call_id, status="error")]}
     )

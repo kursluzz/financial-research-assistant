@@ -7,7 +7,7 @@ import psycopg
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage
 
-from fin_assist.config import Settings
+from fin_assist.config import Settings, secret
 from fin_assist.embedding import MODEL, EmbeddingError, load_embedder
 from fin_assist.errors import ConfigError
 from fin_assist.llm import PROVIDER_ERRORS, describe_provider_error, make_chat_model
@@ -57,6 +57,29 @@ def check_tavily(settings: Settings) -> CheckResult:
     return CheckResult("Tavily", True, "API key is set")
 
 
+def check_langfuse(settings: Settings) -> CheckResult:
+    """Tracing is optional: off without keys; with keys, they must be accepted."""
+    name = "Langfuse"
+    public_key, secret_key = settings.langfuse_public_key, secret(settings.langfuse_secret_key)
+    if public_key is None or secret_key is None:
+        return CheckResult(name, True, "keys not set; tracing is off")
+    # Imported here: the SDK sets up OpenTelemetry, which the other checks do not need.
+    from langfuse import Langfuse
+
+    client = Langfuse(
+        public_key=public_key, secret_key=secret_key, base_url=settings.langfuse_base_url
+    )
+    try:
+        accepted = client.auth_check()
+    except Exception as error:  # the SDK raises its own HTTP and network errors
+        return CheckResult(name, False, f"{settings.langfuse_base_url}: {error}")
+    finally:
+        client.shutdown()
+    if not accepted:
+        return CheckResult(name, False, f"{settings.langfuse_base_url} refused the keys")
+    return CheckResult(name, True, f"keys accepted by {settings.langfuse_base_url}")
+
+
 def check_embedding_model(cache_dir: Path) -> CheckResult:
     """The local embedding model must be in its cache folder; this never downloads it."""
     name = "Embedding model"
@@ -78,6 +101,7 @@ def run_checks(settings: Settings) -> list[CheckResult]:
     results.append(check_database(settings.database_url))
     results.append(check_embedding_model(settings.embedding_cache_dir))
     results.append(check_tavily(settings))
+    results.append(check_langfuse(settings))
     return results
 
 

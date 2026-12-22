@@ -12,8 +12,10 @@ the nodes only update the state. Provider errors are caught in the nodes that ca
 end the turn as `failed`; there is no retry here, the SDK has already retried.
 """
 
+import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import date
 from typing import Any, Literal
 
 from langchain_core.exceptions import OutputParserException
@@ -47,12 +49,15 @@ from fin_assist.llm import PROVIDER_ERRORS, describe_provider_error
 
 MAX_CORRECTIONS = 1
 
+log = logging.getLogger(__name__)
+
 
 @dataclass(frozen=True)
 class AgentSettings:
     planning: bool = True
     tool_rounds: int = 6  # model turns that may ask for tools, per question
     history_turns: int = 5  # earlier turns the model sees
+    today: date | None = None  # the date the prompts give the model; None means the real date
 
 
 # The state's own types, which the checkpointer may restore; LangGraph's message types and
@@ -78,8 +83,10 @@ def build_graph(
     agent_model = model.bind_tools(tools)
     planner = model.with_structured_output(Plan, method="function_calling")
     tools_text = load("tools")
-    system_prompt = load("system", tools=tools_text)
-    planner_prompt = load("planner", tools=tools_text, max_steps=MAX_PLAN_STEPS)
+    day = settings.today or date.today()
+    today = f"{day:%B} {day.day}, {day.year}"
+    system_prompt = load("system", tools=tools_text, today=today)
+    planner_prompt = load("planner", tools=tools_text, max_steps=MAX_PLAN_STEPS, today=today)
     rounds = settings.tool_rounds
 
     def plan(state: AgentState) -> dict[str, Any]:
@@ -90,12 +97,16 @@ def build_graph(
         try:
             result = planner.invoke(messages)
         except PROVIDER_ERRORS as error:
+            log.error("planner call failed: %s", describe_provider_error(error))
             return {"error": f"Planning failed: {describe_provider_error(error)}"}
         except (ValidationError, OutputParserException) as error:
             first_line = str(error).splitlines()[0]
+            log.error("planner returned an invalid plan: %s", first_line)
             return {"error": f"Planning failed: the model's plan is not valid: {first_line}"}
         if not isinstance(result, Plan):
+            log.error("planner returned no plan")
             return {"error": "Planning failed: the model returned no plan"}
+        log.info("plan: %d steps", len(result.steps))
         return {"plan": result}
 
     def agent(state: AgentState) -> dict[str, Any]:
@@ -111,6 +122,7 @@ def build_graph(
         try:
             response = agent_model.invoke(messages)
         except PROVIDER_ERRORS as error:
+            log.error("model call failed: %s", describe_provider_error(error))
             return {"error": f"The model call failed: {describe_provider_error(error)}"}
         update: dict[str, Any] = {"messages": [response]}
         if response.tool_calls:
@@ -120,6 +132,7 @@ def build_graph(
     def validate(state: AgentState) -> dict[str, Any]:
         answer = final_answer(split_turns(state["messages"])[-1]) or ""
         issues = check_answer(answer, state["sources"], state["calculations"])
+        log.info("citation check: %s", f"{len(issues)} problem(s)" if issues else "passed")
         if not issues or state["corrections"] >= MAX_CORRECTIONS:
             return {"issues": issues}
         left = rounds - state["tool_rounds"]
@@ -140,7 +153,14 @@ def build_graph(
         }
 
     def finalize(state: AgentState) -> dict[str, Any]:
-        return conclude(state, rounds)
+        outcome = conclude(state, rounds)
+        log.info(
+            "turn %s after %d tool round(s): %s",
+            outcome["status"],
+            state["tool_rounds"],
+            "; ".join(outcome.get("warnings", [])) or "no warnings",
+        )
+        return outcome
 
     graph = StateGraph(AgentState)
     graph.add_node("agent", agent)

@@ -9,6 +9,7 @@ from fin_assist.agent.filing import PostgresFiling
 from fin_assist.agent.graph import AgentSettings, build_graph, memory_checkpointer
 from fin_assist.agent.session import Session
 from fin_assist.agent.tools import Ledger, build_tools
+from fin_assist.agent.tracing import make_tracer
 from fin_assist.agent.web import TavilySearch
 from fin_assist.config import Settings, secret
 from fin_assist.embedding import load_embedder
@@ -25,7 +26,9 @@ def agent_settings(settings: Settings, planning: bool | None = None) -> AgentSet
 
 
 @contextmanager
-def open_session(settings: Settings, *, planning: bool | None = None) -> Generator[Session]:
+def open_session(
+    settings: Settings, *, planning: bool | None = None, command: str = "ask"
+) -> Generator[Session]:
     """A session over the indexed filing; the database connection closes when it ends.
 
     Raises `ConfigError` (model provider), `EmbeddingError`, `SearchError` (nothing indexed)
@@ -48,4 +51,16 @@ def open_session(settings: Settings, *, planning: bool | None = None) -> Generat
         graph = build_graph(
             model, build_tools(filing, web, Ledger()), config, memory_checkpointer()
         )
-        yield Session(graph, tool_rounds=config.tool_rounds)
+        tracer = make_tracer(
+            settings,
+            name=command,
+            metadata={
+                "model": settings.model,
+                "planning": str(config.planning).lower(),
+                "tool_rounds": str(config.tool_rounds),
+            },
+        )
+        try:
+            yield Session(graph, tool_rounds=config.tool_rounds, tracer=tracer)
+        finally:
+            tracer.flush()

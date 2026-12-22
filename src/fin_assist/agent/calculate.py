@@ -31,6 +31,10 @@ _QUOTE = re.compile(r"quote:(?P<source>S\d+)/(?P<figure>.+)")
 _MONEY = re.compile(r"^(?:US)?\$|^USD", re.IGNORECASE)
 _PERCENT = re.compile(r"%|\bper ?cent\b", re.IGNORECASE)
 
+# The one mix of units a ratio takes: a share price (a USD amount) over a per-share amount, such
+# as diluted earnings per share, which gives a P/E ratio. Any other mix is refused.
+_PRICE_OVER_PER_SHARE = ("USD", "USD/shares")
+
 # The number of inputs each operation takes: (at least, at most).
 ARITY: dict[Operation, tuple[int, int]] = {
     "sum": (2, 10),
@@ -238,8 +242,8 @@ def compute(operation: Operation, inputs: Sequence[CalculationInput]) -> Result:
     if not least <= len(inputs) <= most:
         expected = f"{least}" if least == most else f"{least} to {most}"
         raise ToolInputError(f"{operation} takes {expected} inputs, got {len(inputs)}")
-    units = {i.unit for i in inputs}
-    if len(units) > 1:
+    units = tuple(i.unit for i in inputs)
+    if len(set(units)) > 1 and not (operation == "ratio" and units == _PRICE_OVER_PER_SHARE):
         listed = ", ".join(f"{i.reference} is {i.unit or 'unitless'}" for i in inputs)
         raise ToolInputError(f"inputs must be in one unit: {listed}")
     unit = inputs[0].unit
