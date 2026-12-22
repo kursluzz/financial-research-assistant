@@ -58,9 +58,12 @@ downloads the embedding model on first use (about 65 MB) and takes about a minut
 `doctor` reports the embedding model as missing. With
 [uv](https://docs.astral.sh/uv/): `uv sync`, then `uv run fin-assist doctor` and so on.
 
-For Claude on Bedrock, the AWS credentials come from the standard chain (`~/.aws`, SSO, a
-role, or keys in `.env`); set `AWS_REGION`. For the Anthropic API instead, set
-`LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`.
+The model is Claude Sonnet 4.6, through Amazon Bedrock (default) or the Anthropic API; both
+run the same agent and were checked on the example questions.
+
+- Bedrock: the AWS credentials come from the standard chain (`~/.aws`, SSO, a role, or keys in
+  `.env`); set `AWS_REGION`.
+- Anthropic API: set `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`.
 
 ## Asking questions
 
