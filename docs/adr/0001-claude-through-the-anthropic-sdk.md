@@ -35,7 +35,10 @@ works with LangChain chat models and message types.
   own `[S#]` and `[C#]` ids, checked by the graph. Prompt caching itself works through Converse
   (`cachePoint` blocks). Tool calls, structured output, the tool-budget behaviour, error mapping
   and caching on Bedrock were checked in a [spike](../research/provider-spike.md).
-- The Anthropic API path is configured but cannot be tested without a key.
+- The Anthropic API path was checked live on 2026-12-22 with `claude-sonnet-4-6`: `doctor`, and
+  both example questions answered with the same figures as on Bedrock (tool calls, structured
+  plan output, `calculate` and the citation check), traced in Langfuse with token cost. No code
+  differs between the providers.
 - AWS credentials come from the standard AWS chain or from `.env`; nothing is hardcoded.
 - `fin-assist doctor` sends one small request, so a missing model grant shows up before a query.
 

@@ -2,7 +2,9 @@
 
 Real runs of `fin-assist ask`, unedited: the steps it printed to stderr and the answer it printed
 to stdout. Web results and model wording change from run to run; the figures from the filing do
-not.
+not. These runs used Claude Sonnet 4.6 on Amazon Bedrock. On the Anthropic API
+(`LLM_PROVIDER=anthropic`) both example questions were also answered, with the same figures:
+R&D 9.56% of net sales, and a gross margin gap to Microsoft of 19.11 points.
 
 | Question | Status |
 | --- | --- |

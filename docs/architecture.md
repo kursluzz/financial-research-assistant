@@ -244,6 +244,10 @@ tool results (filing passages, web pages) to the Langfuse server in `LANGFUSE_BA
 - The figure check is a heuristic: it finds figures by their form and checks them against the
   cited text. A figure that happens to appear in a cited source for another reason passes, and
   a claim with no figure (a wrong reason, a wrong name) is not checked beyond its citation.
+- A table cell gets its unit from its own printed form: in a column where only the first and
+  total rows print "$", the rows between have no unit. `calculate` then refuses to combine
+  them with a USD fact rather than guess, and the model uses the XBRL fact or another cell.
+  Inheriting "$" from the column would be wrong in tables that mix amounts and share counts.
 - A quoted web figure is checked against the page text the search returned, not against the
   company's own filing; the period and definition behind it are the page's.
 - The model sometimes adds a sentence about its own work to a corrected answer ("I need to
