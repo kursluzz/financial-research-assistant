@@ -6,6 +6,7 @@ from fin_assist.config import Settings
 from fin_assist.doctor import (
     CheckResult,
     check_embedding_model,
+    check_langfuse,
     check_llm,
     check_tavily,
     format_report,
@@ -39,6 +40,21 @@ def test_llm_check_reports_access_denied_with_the_reason() -> None:
 def test_tavily_check_needs_a_key(clean_env: pytest.MonkeyPatch) -> None:
     assert not check_tavily(make()).ok
     assert check_tavily(make(tavily_api_key="tvly-x")).ok
+
+
+def test_langfuse_is_optional(clean_env: pytest.MonkeyPatch) -> None:
+    result = check_langfuse(make())
+    assert result.ok and "tracing is off" in result.detail
+
+
+def test_langfuse_keys_that_cannot_be_checked_fail(clean_env: pytest.MonkeyPatch) -> None:
+    settings = make(
+        langfuse_public_key="pk-lf-x",
+        langfuse_secret_key="sk-lf-x",
+        langfuse_base_url="http://127.0.0.1:9",  # nothing listens on port 9
+    )
+    result = check_langfuse(settings)
+    assert not result.ok and "127.0.0.1:9" in result.detail
 
 
 def test_report_marks_each_check_and_never_shows_secrets() -> None:

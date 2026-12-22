@@ -146,7 +146,9 @@ def run(monkeypatch: pytest.MonkeyPatch) -> Iterator[Run]:
     state = Run()
 
     @contextmanager
-    def fake_session(settings: Settings, *, planning: bool | None = None) -> Generator[Session]:
+    def fake_session(
+        settings: Settings, *, planning: bool | None = None, command: str = "ask"
+    ) -> Generator[Session]:
         config = AgentSettings(planning=True if planning is None else planning)
         tools = build_tools(state.filing, state.web, Ledger())
         graph = build_graph(state.model, tools, config, memory_checkpointer())

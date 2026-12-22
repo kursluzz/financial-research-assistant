@@ -63,12 +63,19 @@ class Settings(BaseSettings):
     history_turns: int = 5
     web_search_results: int = 5
 
+    # Langfuse tracing, optional: on when both keys are set.
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: SecretStr | None = None
+    langfuse_base_url: str = "https://cloud.langfuse.com"
+
     @model_validator(mode="after")
     def _aws_keys_come_in_pairs(self) -> "Settings":
         if (self.aws_access_key_id is None) != (self.aws_secret_access_key is None):
             raise ValueError("set both AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY, or neither")
         if self.aws_session_token is not None and self.aws_access_key_id is None:
             raise ValueError("AWS_SESSION_TOKEN needs AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY")
+        if (self.langfuse_public_key is None) != (self.langfuse_secret_key is None):
+            raise ValueError("set both LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY, or neither")
         return self
 
     @property

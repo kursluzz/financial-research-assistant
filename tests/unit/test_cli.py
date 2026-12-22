@@ -1,5 +1,6 @@
 """The agent commands of the CLI, with the session replaced by a stand-in."""
 
+import logging
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager
 
@@ -32,7 +33,7 @@ def stand_in(
 
     @contextmanager
     def open_session(
-        settings: Settings, *, planning: bool | None = None
+        settings: Settings, *, planning: bool | None = None, command: str = "ask"
     ) -> Generator[StandInSession]:
         session.planning.append(planning)
         yield session
@@ -71,6 +72,27 @@ def test_chat_ends_on_ctrl_d(stand_in: StandInSession, monkeypatch: pytest.Monke
     monkeypatch.setattr("builtins.input", end_of_input)
     assert cli.main(["chat"]) == 0
     assert stand_in.questions == []
+
+
+def test_without_a_command_a_chat_starts(
+    stand_in: StandInSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lines = iter(["a question", ""])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(lines))
+    assert cli.main([]) == 0
+    assert stand_in.questions == ["a question"]
+
+
+@pytest.mark.parametrize(("flags", "level"), [([], logging.WARNING), (["-v"], logging.INFO)])
+def test_verbose_logs_the_application_s_info_messages(
+    stand_in: StandInSession, flags: list[str], level: int
+) -> None:
+    logger = logging.getLogger("fin_assist")
+    try:
+        assert cli.main(["ask", "anything", *flags]) == 0
+        assert logger.level == level
+    finally:
+        logger.setLevel(logging.NOTSET)
 
 
 def test_invalid_settings_give_a_short_message(
