@@ -10,8 +10,8 @@ the [ADRs](adr/README.md) and only linked here.
 | [Provider spike](#provider-spike) | completed |
 | [M2. Retrieval](#m2-retrieval) | completed |
 | [M3. Agent](#m3-agent) | in review |
-| [M4. Evaluation and operations](#m4-evaluation-and-operations) | planned |
-| [M5. Documentation](#m5-documentation) | planned |
+| [M4. Evaluation and operations](#m4-evaluation-and-operations) | partly done: tracing |
+| [M5. Documentation](#m5-documentation) | completed |
 
 ## M0. Scaffold
 
@@ -96,6 +96,12 @@ the [ADRs](adr/README.md) and only linked here.
   database.
 - **Accepted when:** the evaluations run from one command and report their results; CI stays
   free of model calls.
+- **Done:** tracing in Langfuse, optional, one trace per question with the graph's steps, token
+  cost and status ([architecture](architecture.md#logging-and-tracing)); logging with
+  `--verbose`.
+- **Not done:** answer evaluations and the container image. The example outputs
+  ([examples](examples/README.md)) and the end-to-end tests with a scripted model cover the two
+  example questions in the meantime.
 - **Depends on:** M3.
 
 ## M5. Documentation
@@ -104,4 +110,8 @@ the [ADRs](adr/README.md) and only linked here.
 - **Scope:** README with usage, configuration and limitations; the architecture diagram; example
   outputs for the example questions; a short demo recording (optional).
 - **Accepted when:** a fresh clone runs by the README alone.
+- **Done:** README with how it works, layout, dependencies and limitations; diagrams in the
+  README and the [architecture](architecture.md); [example outputs](examples/README.md) from
+  live runs; a fresh clone installed with pip and run by the README (doctor, index, ask). The
+  demo recording is not made.
 - **Depends on:** M4.
