@@ -1,0 +1,217 @@
+# StateGraph.add_node and compile have a parameter typed `CachePolicy[Unknown]` in LangGraph
+# 1.3, so strict mode reports every call to them; only that rule is relaxed, in this file.
+# pyright: reportUnknownMemberType=false
+"""The agent graph, built by hand as a `StateGraph`:
+
+    START -> plan -> agent <-> tools
+                     agent -> validate -> agent (once, to correct the answer)
+                     agent / validate -> finalize -> END
+
+Without planning the graph starts at `agent`. Every routing decision is in a `route_*` function;
+the nodes only update the state. Provider errors are caught in the nodes that call the model and
+end the turn as `failed`; there is no retry here, the SDK has already retried.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any, Literal
+
+from langchain_core.exceptions import OutputParserException
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langchain_core.tools import BaseTool
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+from langgraph.graph import END, START, StateGraph  # pyright: ignore[reportMissingTypeStubs]
+from langgraph.graph.state import (  # pyright: ignore[reportMissingTypeStubs]
+    CompiledStateGraph,
+)
+from langgraph.prebuilt import ToolNode
+from pydantic import ValidationError
+
+from fin_assist.agent.citations import check_answer
+from fin_assist.agent.history import FEEDBACK, final_answer, model_messages, split_turns
+from fin_assist.agent.prompts import load
+from fin_assist.agent.state import (
+    MAX_PLAN_STEPS,
+    AgentState,
+    Calculation,
+    CalculationInput,
+    Issue,
+    Plan,
+    PlanStep,
+    Source,
+)
+from fin_assist.llm import PROVIDER_ERRORS, describe_provider_error
+
+MAX_CORRECTIONS = 1
+
+
+@dataclass(frozen=True)
+class AgentSettings:
+    planning: bool = True
+    tool_rounds: int = 6  # model turns that may ask for tools, per question
+    history_turns: int = 5  # earlier turns the model sees
+
+
+# The state's own types, which the checkpointer may restore; LangGraph's message types and
+# Decimal are allowed already.
+STATE_TYPES = (Plan, PlanStep, Source, Calculation, CalculationInput, Issue)
+
+Graph = CompiledStateGraph[AgentState, None, AgentState, AgentState]
+
+
+def memory_checkpointer() -> InMemorySaver:
+    """LangGraph's in-memory checkpointer, restoring only known types from checkpoints."""
+    allowed = [(kind.__module__, kind.__name__) for kind in STATE_TYPES]
+    return InMemorySaver(serde=JsonPlusSerializer(allowed_msgpack_modules=allowed))
+
+
+def build_graph(
+    model: BaseChatModel,
+    tools: Sequence[BaseTool],
+    settings: AgentSettings,
+    checkpointer: BaseCheckpointSaver[Any] | None = None,
+) -> Graph:
+    """The compiled graph. Planning is part of it or not, as `settings.planning` says."""
+    agent_model = model.bind_tools(tools)
+    planner = model.with_structured_output(Plan, method="function_calling")
+    tools_text = load("tools")
+    system_prompt = load("system", tools=tools_text)
+    planner_prompt = load("planner", tools=tools_text, max_steps=MAX_PLAN_STEPS)
+    rounds = settings.tool_rounds
+
+    def plan(state: AgentState) -> dict[str, Any]:
+        messages = [
+            SystemMessage(planner_prompt),
+            *model_messages(state["messages"], settings.history_turns),
+        ]
+        try:
+            result = planner.invoke(messages)
+        except PROVIDER_ERRORS as error:
+            return {"error": f"Planning failed: {describe_provider_error(error)}"}
+        except (ValidationError, OutputParserException) as error:
+            first_line = str(error).splitlines()[0]
+            return {"error": f"Planning failed: the model's plan is not valid: {first_line}"}
+        if not isinstance(result, Plan):
+            return {"error": "Planning failed: the model returned no plan"}
+        return {"plan": result}
+
+    def agent(state: AgentState) -> dict[str, Any]:
+        parts = [system_prompt]
+        if state["plan"] is not None and state["plan"].steps:
+            parts.append(load("plan_context", steps=describe_plan(state["plan"])))
+        if state["tool_rounds"] >= rounds:
+            parts.append(load("budget", rounds=rounds))
+        messages = [
+            SystemMessage("\n\n".join(parts)),
+            *model_messages(state["messages"], settings.history_turns),
+        ]
+        try:
+            response = agent_model.invoke(messages)
+        except PROVIDER_ERRORS as error:
+            return {"error": f"The model call failed: {describe_provider_error(error)}"}
+        update: dict[str, Any] = {"messages": [response]}
+        if response.tool_calls:
+            update["tool_rounds"] = state["tool_rounds"] + 1
+        return update
+
+    def validate(state: AgentState) -> dict[str, Any]:
+        answer = final_answer(split_turns(state["messages"])[-1]) or ""
+        issues = check_answer(answer, state["sources"], state["calculations"])
+        if not issues or state["corrections"] >= MAX_CORRECTIONS:
+            return {"issues": issues}
+        left = rounds - state["tool_rounds"]
+        tools_note = (
+            f"You may call tools for a missing source or calculation ({left} tool rounds left)."
+            if left > 0
+            else "No tool rounds are left: fix the answer with the results you have."
+        )
+        feedback = load(
+            "correction",
+            issues="\n".join(f"- {issue.message}" for issue in issues),
+            tools_note=tools_note,
+        )
+        return {
+            "issues": issues,
+            "corrections": state["corrections"] + 1,
+            "messages": [HumanMessage(feedback, name=FEEDBACK)],
+        }
+
+    def finalize(state: AgentState) -> dict[str, Any]:
+        return conclude(state, rounds)
+
+    graph = StateGraph(AgentState)
+    graph.add_node("agent", agent)
+    graph.add_node("tools", ToolNode(tools))
+    graph.add_node("validate", validate)
+    graph.add_node("finalize", finalize)
+    if settings.planning:
+        graph.add_node("plan", plan)
+        graph.add_edge(START, "plan")
+        graph.add_conditional_edges("plan", route_after_plan, ["agent", "finalize"])
+    else:
+        graph.add_edge(START, "agent")
+
+    def route_agent(state: AgentState) -> Literal["tools", "validate", "finalize"]:
+        return route_after_agent(state, rounds)
+
+    graph.add_conditional_edges("agent", route_agent, ["tools", "validate", "finalize"])
+    graph.add_edge("tools", "agent")
+    graph.add_conditional_edges("validate", route_after_validate, ["agent", "finalize"])
+    graph.add_edge("finalize", END)
+    return graph.compile(checkpointer=checkpointer)
+
+
+def route_after_plan(state: AgentState) -> Literal["agent", "finalize"]:
+    return "finalize" if state["error"] else "agent"
+
+
+def route_after_agent(state: AgentState, rounds: int) -> Literal["tools", "validate", "finalize"]:
+    """Tools while the budget lasts; a tool call after it ends the turn (the guard)."""
+    if state["error"]:
+        return "finalize"
+    last = state["messages"][-1]
+    if isinstance(last, AIMessage) and last.tool_calls:
+        return "tools" if state["tool_rounds"] <= rounds else "finalize"
+    return "validate"
+
+
+def route_after_validate(state: AgentState) -> Literal["agent", "finalize"]:
+    """Back to the agent when the validator has just asked for a correction."""
+    last = state["messages"][-1]
+    return "agent" if isinstance(last, HumanMessage) and last.name == FEEDBACK else "finalize"
+
+
+def conclude(state: AgentState, rounds: int) -> dict[str, Any]:
+    """The turn's status, answer and warnings."""
+    if state["error"]:
+        return {"status": "failed", "answer": None, "warnings": [state["error"]]}
+    turn = split_turns(state["messages"])[-1]
+    answer = final_answer(turn)
+    issues = [issue.message for issue in state["issues"]]
+    last = turn[-1]
+    if isinstance(last, AIMessage) and last.tool_calls:
+        used = f"The tool budget ({rounds} rounds) was used up"
+        if answer is None:
+            return {
+                "status": "exhausted",
+                "answer": None,
+                "warnings": [f"{used} before an answer was written."],
+            }
+        return {
+            "status": "partial",
+            "answer": answer,
+            "warnings": [*issues, f"{used} while the answer was being corrected."],
+        }
+    if answer is None:
+        reason = "The model gave no answer, also when asked again."
+        return {"status": "failed", "answer": None, "warnings": [reason]}
+    if issues:
+        return {"status": "partial", "answer": answer, "warnings": issues}
+    return {"status": "answered", "answer": answer, "warnings": []}
+
+
+def describe_plan(plan: Plan) -> str:
+    return "\n".join(f"{n}. {step.tool}: {step.goal}" for n, step in enumerate(plan.steps, 1))

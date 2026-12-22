@@ -1,0 +1,1 @@
+Search the web for what Apple's filing does not cover: other companies (such as Microsoft), market data, news, events after the filing. Returns pages with their title, URL and the relevant text, each under a source id to cite, such as [S7]. These are third-party pages, not verified; prefer primary sources such as a company's own filings.

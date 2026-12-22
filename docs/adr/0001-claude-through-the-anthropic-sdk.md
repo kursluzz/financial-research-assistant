@@ -2,7 +2,8 @@
 
 Status: Accepted. Revised when [0007](0007-langgraph-agent-orchestration.md) was accepted: the
 provider switch stays, the client moves from the `anthropic` SDK to LangChain chat models. The
-move is made in M3; until then `fin_assist/llm.py` uses the `anthropic` SDK.
+move was made in M3: `fin_assist/llm.py` returns a chat model, which the agent and
+`fin-assist doctor` use.
 
 ## Context
 

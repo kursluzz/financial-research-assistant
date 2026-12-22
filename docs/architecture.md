@@ -1,0 +1,222 @@
+# Architecture
+
+This document describes the agent as implemented: the graph, its state, the tools, the citation
+check, the statuses and the CLI. The decisions behind it are in
+[ADR 0007](adr/0007-langgraph-agent-orchestration.md) (LangGraph) and
+[ADR 0001](adr/0001-claude-through-the-anthropic-sdk.md) (chat models); parsing and retrieval,
+which the tools build on, are in [ADR 0006](adr/0006-edgartools-behind-an-adapter.md),
+[0008](adr/0008-local-embeddings.md) and [0009](adr/0009-hybrid-retrieval.md).
+
+## Components
+
+```
+fin-assist ask / chat  (cli.py)
+        |
+        v
+Session (agent/session.py): one LangGraph thread, in-memory checkpointer
+        |
+        v
+Graph (agent/graph.py): plan -> agent <-> tools -> validate -> finalize
+        |                         |                    |
+        |                  ToolNode: document_qa   citation check
+        |                            web_search    (agent/citations.py)
+        |                            calculate
+        v                         |
+chat model (llm.py):        filing index (agent/filing.py) -> M2 retrieval, tables, facts in Postgres
+ChatBedrockConverse         web search  (agent/web.py)     -> Tavily
+or ChatAnthropic            calculation (agent/calculate.py) -> Decimal
+```
+
+| Module | Role |
+| --- | --- |
+| `llm.py` | The chat model of the configured provider; the list of provider errors |
+| `agent/state.py` | Graph state, plan schema, source and calculation records |
+| `agent/graph.py` | Nodes, routing functions, statuses; builds and compiles the graph |
+| `agent/tools.py` | The three tools, the id ledger, how results are shown to the model |
+| `agent/filing.py` | The filing as the tools see it: search with Item filters, tables, facts |
+| `agent/calculate.py` | Reference resolution and `Decimal` arithmetic |
+| `agent/web.py` | Tavily behind a small interface |
+| `agent/citations.py` | The deterministic citation and figure check |
+| `agent/history.py` | Turn boundaries and what the model sees of earlier turns |
+| `agent/session.py`, `agent/report.py`, `agent/runtime.py` | A conversation, its output, its wiring |
+| `agent/prompts/*.md` | Every text the model reads: system, planner, budget, correction, tool descriptions |
+
+## The graph
+
+```mermaid
+flowchart TD
+    START((START)) -->|planning on| plan
+    START -.->|planning off| agent
+    plan -->|plan| agent
+    plan -->|error| finalize
+    agent -->|tool calls, within budget| tools
+    tools --> agent
+    agent -->|answer| validate
+    agent -->|error, or tool calls after the budget| finalize
+    validate -->|issues, first time| agent
+    validate -->|passed, or issues after the correction| finalize
+    finalize --> END((END))
+```
+
+Planning is chosen when the graph is built (`PLANNING_ENABLED`, `--plan` / `--no-plan`), not
+per question; without it the graph has no `plan` node. Every routing decision is a function
+(`route_after_plan`, `route_after_agent`, `route_after_validate`); nodes only return state
+updates.
+
+| Node | What it does |
+| --- | --- |
+| `plan` | Asks the model for a `Plan` of at most 5 steps, each naming one tool, with structured output through function calling (Bedrock rejects `maxItems` in its JSON-schema mode; see the [provider spike](research/provider-spike.md)). A provider error, an invalid plan (more than 5 steps, an unknown tool) or a reply without a plan sets `error`. An empty plan is valid, for messages that need no tool. |
+| `agent` | Calls the model with the three tools bound. The system prompt is `system.md`, plus the plan (`plan_context.md`) and, once the budget is used, `budget.md`. It counts a tool round when the reply asks for tools. A provider error sets `error`. |
+| `tools` | LangGraph's `ToolNode`. Each tool returns a `Command` that adds its `ToolMessage` and its records (sources or a calculation) to the state. |
+| `validate` | Runs the citation check on the answer. With issues, the first time, it adds a feedback message (`correction.md`, with the issues and the tool rounds left) and the answer goes back to `agent`. |
+| `finalize` | Sets `status`, `answer` and `warnings` (see [Statuses](#statuses)). |
+
+### Tool budget
+
+`AGENT_TOOL_ROUNDS` (default 6) model turns may ask for tools; one turn may ask for several.
+After the last round the system prompt says the budget is used and the model must answer from
+what it has. The tools stay bound: Bedrock's Converse API has no `tool_choice="none"`, and
+removing tools from a conversation with tool calls in it is not supported natively (provider
+spike). If the model still asks for a tool, `route_after_agent` sends the turn to `finalize`
+instead of `tools`, so the call never runs. The budget is shared by the first answer and the
+correction.
+
+## State
+
+`AgentState` (a `TypedDict`) holds one thread. `messages` keeps every turn; the other fields
+describe the current turn and are reset by the input of the next one (`new_turn`).
+
+| Field | Contents |
+| --- | --- |
+| `messages` | All messages of the thread (`add_messages` reducer) |
+| `plan` | The `Plan` of this turn, or None |
+| `tool_rounds` | Model turns that asked for tools in this turn |
+| `sources` | `[S#]` id → `Source`: kind (filing or web), title, location (section path and pages, or URL), and the exact text the model was shown |
+| `calculations` | `[C#]` id → `Calculation`: operation, formula, inputs, exact result, display value |
+| `issues` | What the last citation check found |
+| `corrections` | Answers sent back for correction (0 or 1) |
+| `answer`, `status`, `warnings`, `error` | The outcome of the turn |
+
+`sources` and `calculations` merge by id within a turn; `None` in the input resets them. The
+checkpointer's serializer accepts the state's own types explicitly
+(`memory_checkpointer`), not any type found in a checkpoint.
+
+### Citation ids
+
+Ids come from a `Ledger` held by the session's tools, not from the state. `ToolNode` gives every
+call of one model turn the same state, so two calls in one turn could not count ids from it. The
+ledger gives a source the same id for the whole session (a chunk found again keeps its id, and so
+does a web page with the same excerpt; another excerpt of the page is another source, so a quoted
+figure stays in the text of the source it cites), and never reuses an id, so an id quoted in an
+earlier answer cannot be mistaken for a different source later. The calls of one model turn run one
+after another (`max_concurrency=1`), so the same calls always get the same ids.
+
+## Tools
+
+| Tool | Input from the model | What runs | Result |
+| --- | --- | --- | --- |
+| `document_qa` | `query`; optional `items` (`["1A"]`, `["7", "8"]`) and `kind` (`text` or `table`) | M2 retrieval (`retrieve`: hybrid search, then cross-reference expansion), limited to the sections of the Items | Up to 12 passages and tables, each under a new or existing `[S#]` with its section path, pages and risk factor number. Tables are rendered from their stored JSON with row keys (`r10`), column keys (`c3`) and XBRL fact ids. |
+| `web_search` | `query` | Tavily search, advanced depth, `WEB_SEARCH_RESULTS` results | Pages under `[S#]` with title, URL, date and the matching text, marked as third-party and unverified |
+| `calculate` | `operation` (sum, difference, ratio, percentage, percent_change), `inputs` as references, `description` | Each reference is resolved and checked, then the operation runs in `Decimal` | A `[C#]` with formula, inputs (label, printed value, reference, source, page) and exact result |
+
+`calculate` takes no numbers. Its references are:
+
+- `cell:t00519/r10/c3`: a cell of a table that `document_qa` returned in this turn. The table,
+  row and column must exist and the cell must hold a number. Money uses the value with its
+  multiplier applied (45,765 in millions is 45,765,000,000); percentages are in points (39.3).
+- `fact:f-91`: an XBRL fact, numeric, shown in a table returned in this turn. Its value comes
+  from the XBRL fact; its label and printed value from the cell that shows it.
+- `calc:C1`: an earlier result of this turn, so results can be combined (the change of a margin
+  in points).
+- `quote:S7/68.8%`: a figure from a web result of this turn, written as the page writes it
+  (`68.8%`, `$245.1 billion`). It is accepted only if the text of that web source states the
+  same figure, of the same kind: `68.8%` does not match "68.8 points", and `$245.1 billion`
+  does not match "245.1 billion". This lets the agent compute a gap such as "Microsoft's margin is 20.01 points
+  higher" instead of working it out itself. A quote makes the input traceable to the page, not
+  verified: its label says "web, unverified", and the answer must say the result rests on a web
+  figure.
+
+Inputs must share a unit. Each input records the source that showed it, so every result traces
+back to a table, its page and, where there is one, the XBRL fact, or to the web page it quotes.
+
+Expected failures come back to the model as an error `ToolMessage` it can act on: an unknown
+Item, a reference that does not resolve, a missing Tavily key, a Tavily or database error.
+Anything else is a bug and is raised.
+
+## Citation check
+
+`check_answer` (in `agent/citations.py`) is deterministic and runs on every answer:
+
+1. Each `[S#]` must be a source of this turn and each `[C#]` a calculation of this turn.
+2. Bracketed ids in another form (`[1]`, `[Source 2]`) are reported: they cite nothing.
+3. Each cited calculation must have inputs whose sources (or earlier calculations) are in this
+   turn.
+4. If the turn found sources, the answer must cite at least one.
+5. The answer is split into claims: lines, then sentences. A claim that contains a figure must
+   cite something, and each figure in it must be supported by what it cites:
+   - a number in the text of a cited source, rounded or cut to the figure's precision, in the
+     same or a smaller unit ("$45.8 billion" is supported by 45,765 in a table in millions);
+   - or the result, display value or an input of a cited calculation.
+
+A figure is a percentage or a number of points (basis points count as hundredths), an amount of
+money, a number with a scale word (million, billion, M, B), or a number with a thousands separator
+or decimals. Years and small whole numbers ("3 risk factors", "Item 7", "Note 8") are not figures.
+This catches the failure seen in the provider spike: a percentage the model works out itself has no
+`[C#]`, and the table it cites does not state it.
+
+On issues, the answer goes back to the agent once with the list; the agent may call tools
+again within the budget. If issues remain after that, the turn ends as `partial` with the
+issues as warnings.
+
+## Statuses
+
+| Status | When | Answer |
+| --- | --- | --- |
+| `answered` | The answer passed the citation check | Shown |
+| `partial` | Issues remain after the one correction, or the budget ran out while correcting an answer | Shown, with warnings |
+| `exhausted` | The model asked for a tool after the budget, before any answer | None; the reason |
+| `failed` | A provider error (after the SDK's retries), a planner failure, or no answer text even after the correction | None; the reason |
+
+Provider errors are botocore's `ClientError` and `BotoCoreError` and the `anthropic` SDK's
+`APIError`; they are caught in the nodes that call the model and described with their code and
+HTTP status. Retries are the SDKs' own: botocore's `standard` mode with 3 attempts on Bedrock,
+2 retries in the `anthropic` SDK. The graph has no retry of its own.
+
+## Conversation history
+
+A CLI session is one thread with LangGraph's in-memory checkpointer; nothing outlives the
+process. A turn starts at the user's question; the validator's feedback is a human message
+named `citation_check` and belongs to the turn it corrects. The model sees the current turn
+whole and, of the last `HISTORY_TURNS` earlier turns, the question and the final answer only:
+no tool calls or results, and no turns that ended without an answer. Citations of earlier turns
+are not valid in a new one; the agent searches again.
+
+## CLI flow
+
+1. `fin-assist ask "..."` or `fin-assist chat` reads the settings; invalid settings end with a
+   short message naming the variable.
+2. `open_session` builds the chat model, loads the embedding model, connects to Postgres,
+   checks that a filing is indexed, creates the tools and compiles the graph. Configuration and
+   database errors end here, before any question.
+3. Each question is one `graph.stream(new_turn(question))` on the session's thread. The steps
+   are printed to stderr as they happen: the plan, each tool call, the citation check.
+4. The result is printed to stdout: the answer, the sources and calculations it cites, and the
+   status with its warnings or reason.
+5. Ctrl+C during a question stops it; in `chat` the session continues and the stopped turn
+   is left out of the history. Ctrl+D, an empty line or `exit` ends `chat`.
+
+`ask` exits with 0 when an answer was shown (`answered` or `partial`) and 1 otherwise.
+
+## Known limits
+
+- One filing: Apple's 10-K for fiscal 2026 ([ADR 0006](adr/0006-edgartools-behind-an-adapter.md)).
+- The figure check is a heuristic: it finds figures by their form and checks them against the
+  cited text. A figure that happens to appear in a cited source for another reason passes, and
+  a claim with no figure (a wrong reason, a wrong name) is not checked beyond its citation.
+- A quoted web figure is checked against the page text the search returned, not against the
+  company's own filing; the period and definition behind it are the page's.
+- The model sometimes adds a sentence about its own work to a corrected answer ("I need to
+  compute ..."). The prompts forbid it; nothing removes it.
+- Sessions live in memory; there are no saved sessions or approval pauses yet (ADR 0007).
+- Calls of one model turn run one after another, for stable ids; a slow web search is not
+  overlapped with filing searches.

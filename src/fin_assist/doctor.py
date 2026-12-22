@@ -3,13 +3,14 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-import anthropic
 import psycopg
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import HumanMessage
 
 from fin_assist.config import Settings
 from fin_assist.embedding import MODEL, EmbeddingError, load_embedder
 from fin_assist.errors import ConfigError
-from fin_assist.llm import LLMClient, make_client
+from fin_assist.llm import PROVIDER_ERRORS, describe_provider_error, make_chat_model
 
 
 @dataclass(frozen=True)
@@ -19,19 +20,13 @@ class CheckResult:
     detail: str
 
 
-def check_llm(client: LLMClient, model: str) -> CheckResult:
-    """Send the smallest possible request to the model."""
+def check_llm(chat_model: BaseChatModel, model: str) -> CheckResult:
+    """Send one short request to the model, through the chat model the agent uses."""
     name = "LLM"
     try:
-        client.messages.create(
-            model=model,
-            max_tokens=64,
-            messages=[{"role": "user", "content": "Reply with the single word: ok"}],
-        )
-    except anthropic.APIStatusError as error:
-        return CheckResult(name, False, f"{model}: HTTP {error.status_code}: {error.message}")
-    except anthropic.APIConnectionError as error:
-        return CheckResult(name, False, f"{model}: cannot connect: {error}")
+        chat_model.invoke([HumanMessage("Reply with the single word: ok")])
+    except PROVIDER_ERRORS as error:
+        return CheckResult(name, False, f"{model}: {describe_provider_error(error)}")
     return CheckResult(name, True, f"{model} answered")
 
 
@@ -77,7 +72,7 @@ def check_embedding_model(cache_dir: Path) -> CheckResult:
 def run_checks(settings: Settings) -> list[CheckResult]:
     results: list[CheckResult] = []
     try:
-        results.append(check_llm(make_client(settings), settings.model))
+        results.append(check_llm(make_chat_model(settings), settings.model))
     except ConfigError as error:
         results.append(CheckResult("LLM", False, str(error)))
     results.append(check_database(settings.database_url))

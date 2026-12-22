@@ -1,0 +1,268 @@
+"""The graph with a scripted model and fake tools: routing, budget, validation and statuses."""
+
+import time
+from collections.abc import Sequence
+from typing import Literal
+
+import pytest
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+
+from fin_assist.agent.graph import AgentSettings, build_graph, memory_checkpointer
+from fin_assist.agent.history import FEEDBACK
+from fin_assist.agent.session import Session
+from fin_assist.agent.tools import Ledger, build_tools
+from fin_assist.retrieval.search import Hit
+
+from ...agent_fakes import INCOME_STATEMENT_HIT, RISK_HITS, FakeFiling, FakeWeb
+from ...chat_fakes import ScriptedChatModel, asks, call, client_error, plan, says
+
+QUESTION = "What share of net sales did Apple spend on R&D?"
+LOOKUP = "research and development total net sales"
+ANSWER = "R&D was $45,765 million [S1], 9.56% of total net sales [C1]."
+
+
+class SlowFiling(FakeFiling):
+    """A filing whose search for one query takes a while."""
+
+    def __init__(self, results: dict[str, list[Hit]], slow: str) -> None:
+        super().__init__(results)
+        self.slow = slow
+
+    def search(
+        self, query: str, *, items: Sequence[str] = (), kind: Literal["text", "table"] | None = None
+    ) -> list[Hit]:
+        if query == self.slow:
+            time.sleep(0.2)
+        return super().search(query, items=items, kind=kind)
+
+
+def session(
+    *script: AIMessage | BaseException,
+    planning: bool = True,
+    rounds: int = 6,
+    filing: FakeFiling | None = None,
+) -> tuple[ScriptedChatModel, Session, FakeFiling]:
+    filing = filing or FakeFiling({LOOKUP: [INCOME_STATEMENT_HIT], "risks": RISK_HITS})
+    model = ScriptedChatModel(script=list(script))
+    tools = build_tools(filing, FakeWeb(), Ledger())
+    settings = AgentSettings(planning=planning, tool_rounds=rounds)
+    graph = build_graph(model, tools, settings, memory_checkpointer())
+    return model, Session(graph, tool_rounds=rounds), filing
+
+
+def lookup() -> AIMessage:
+    return asks(call("document_qa", query=LOOKUP, kind="table"))
+
+
+def share() -> AIMessage:
+    return asks(
+        call(
+            "calculate",
+            operation="percentage",
+            inputs=["fact:f-91", "cell:t00519/r1/c3"],
+            description="R&D as a percentage of total net sales, 2026",
+        )
+    )
+
+
+def system_prompt(model: ScriptedChatModel, call_index: int) -> str:
+    first = model.calls[call_index][0]
+    assert isinstance(first, SystemMessage)
+    return first.text
+
+
+def test_with_planning_the_plan_comes_first_and_guides_the_agent() -> None:
+    model, chat, _ = session(
+        plan(("document_qa", "find R&D and net sales"), ("calculate", "R&D share")),
+        lookup(),
+        share(),
+        says(ANSWER),
+    )
+    result = chat.ask(QUESTION)
+    assert result.status == "answered"
+    assert result.plan is not None and [s.tool for s in result.plan.steps] == [
+        "document_qa",
+        "calculate",
+    ]
+    assert model.structured_method == "function_calling"  # not json_schema, per the spike
+    assert "Never plan a filing search for another company" in system_prompt(model, 0)
+    assert "1. document_qa: find R&D and net sales" in system_prompt(model, 1)
+
+
+def test_without_planning_the_graph_starts_at_the_agent() -> None:
+    model, chat, _ = session(lookup(), share(), says(ANSWER), planning=False)
+    result = chat.ask(QUESTION)
+    assert (result.status, result.plan) == ("answered", None)
+    assert "You are a financial research assistant" in system_prompt(model, 0)
+    assert "plan" not in chat.graph.get_graph().nodes
+
+
+def test_the_tools_stay_bound_to_the_agent_model() -> None:
+    model, _, _ = session()
+    assert ["document_qa", "web_search", "calculate"] in model.bindings
+    assert ["Plan"] in model.bindings  # the planner's structured output
+
+
+def test_several_tool_rounds_and_parallel_calls_in_one_round() -> None:
+    both = asks(
+        call("document_qa", query="risks", items=["1A"]),
+        call("document_qa", query=LOOKUP, kind="table"),
+    )
+    answer = "Apple must keep introducing products [S2]. R&D was 9.56% of net sales [C1]."
+    # The first search is the slow one: run in parallel, the second would take S1 to S1.
+    filing = SlowFiling({LOOKUP: [INCOME_STATEMENT_HIT], "risks": RISK_HITS}, slow="risks")
+    _, chat, _ = session(both, share(), says(answer), planning=False, filing=filing)
+    result = chat.ask(QUESTION)
+    assert result.status == "answered"
+    by_chunk = {source.chunk_id: source.id for source in result.sources.values()}
+    assert by_chunk == {"c0048": "S1", "c0055": "S2", "c0089": "S3", "c0201": "S4"}  # call order
+    assert len(filing.queries) == 2
+    state = chat.graph.get_state(chat.config).values
+    assert state["tool_rounds"] == 2
+
+
+def test_after_the_budget_the_model_is_told_to_answer_from_what_it_has() -> None:
+    model, chat, _ = session(lookup(), share(), says(ANSWER), planning=False, rounds=2)
+    result = chat.ask(QUESTION)
+    assert result.status == "answered"
+    assert "Tool budget used" not in system_prompt(model, 1)
+    assert "All 2 tool rounds for this question are used" in system_prompt(model, 2)
+
+
+def test_a_tool_call_after_the_budget_is_not_run_and_the_turn_is_exhausted() -> None:
+    model, chat, filing = session(lookup(), lookup(), lookup(), planning=False, rounds=2)
+    result = chat.ask(QUESTION)
+    assert (result.status, result.answer) == ("exhausted", None)
+    assert "tool budget (2 rounds) was used up" in result.warnings[0]
+    assert len(filing.queries) == 2  # the guard: the third call never ran
+    assert model.script == []
+
+
+def test_a_planner_provider_error_fails_the_turn() -> None:
+    model, chat, _ = session(client_error("ThrottlingException", 429))
+    result = chat.ask(QUESTION)
+    assert (result.status, result.answer) == ("failed", None)
+    assert "Planning failed: ThrottlingException (HTTP 429)" in result.warnings[0]
+    assert len(model.calls) == 1  # no unplanned run after a planner failure
+
+
+def test_an_invalid_plan_fails_the_turn() -> None:
+    too_long = plan(*[("document_qa", f"step {n}") for n in range(6)])
+    _, chat, _ = session(too_long)
+    result = chat.ask(QUESTION)
+    assert result.status == "failed"
+    assert "the model's plan is not valid" in result.warnings[0]
+
+
+def test_a_planner_reply_without_a_plan_fails_the_turn() -> None:
+    _, chat, _ = session(says("I would search the filing."))
+    result = chat.ask(QUESTION)
+    assert result.status == "failed"
+    assert "returned no plan" in result.warnings[0]
+
+
+def test_an_agent_provider_error_fails_the_turn() -> None:
+    _, chat, _ = session(lookup(), client_error("AccessDeniedException", 403), planning=False)
+    result = chat.ask(QUESTION)
+    assert (result.status, result.answer) == ("failed", None)
+    assert "AccessDeniedException (HTTP 403)" in result.warnings[0]
+
+
+def test_a_tool_error_goes_back_to_the_model() -> None:
+    bad = asks(call("document_qa", query="risks", items=["99"]))
+    _, chat, _ = session(
+        bad,
+        asks(call("document_qa", query="risks")),
+        says("Apple faces risks [S1]."),
+        planning=False,
+    )
+    result = chat.ask("What risks?")
+    assert result.status == "answered"
+    messages = chat.graph.get_state(chat.config).values["messages"]
+    errors = [m for m in messages if isinstance(m, ToolMessage) and m.status == "error"]
+    assert len(errors) == 1 and "no Item 99" in errors[0].text
+
+
+def test_an_answer_that_fails_validation_is_corrected_once() -> None:
+    uncited = "R&D was $45,765 million [S1], about 9.6% of total net sales."
+    model, chat, _ = session(lookup(), says(uncited), share(), says(ANSWER), planning=False)
+    result = chat.ask(QUESTION)
+    assert result.status == "answered"
+    assert result.answer == ANSWER
+    messages = chat.graph.get_state(chat.config).values["messages"]
+    feedback = [m for m in messages if isinstance(m, HumanMessage) and m.name == FEEDBACK]
+    assert len(feedback) == 1
+    assert "'9.6%' is not stated in [S1]" in feedback[0].text
+    assert "1 tool rounds left" not in feedback[0].text and "5 tool rounds left" in feedback[0].text
+    assert feedback[0] in model.calls[2]  # the correction call saw the feedback
+
+
+def test_an_answer_still_wrong_after_correction_is_partial_with_warnings() -> None:
+    wrong = "R&D was about 9.6% of total net sales [S1]."
+    model, chat, _ = session(lookup(), says(wrong), says(wrong), planning=False)
+    result = chat.ask(QUESTION)
+    assert (result.status, result.answer) == ("partial", wrong)
+    assert any("'9.6%' is not stated in [S1]" in warning for warning in result.warnings)
+    assert len(model.calls) == 3  # one correction, no loop
+    assert model.script == []
+
+
+def test_no_answer_even_after_the_correction_fails_the_turn() -> None:
+    model, chat, _ = session(lookup(), says(""), says(" "), planning=False)
+    result = chat.ask(QUESTION)
+    assert (result.status, result.answer) == ("failed", None)
+    assert result.warnings == ("The model gave no answer, also when asked again.",)
+    assert len(model.calls) == 3
+
+
+def test_a_budget_spent_while_correcting_keeps_the_earlier_answer_as_partial() -> None:
+    wrong = "R&D was about 9.6% of total net sales [S1]."
+    _, chat, _ = session(lookup(), says(wrong), lookup(), planning=False, rounds=1)
+    result = chat.ask(QUESTION)
+    assert (result.status, result.answer) == ("partial", wrong)
+    assert "while the answer was being corrected" in result.warnings[-1]
+
+
+def test_a_session_keeps_earlier_turns_in_short_and_starts_each_turn_clean() -> None:
+    model, chat, _ = session(
+        lookup(),
+        share(),
+        says(ANSWER),
+        asks(call("document_qa", query="risks")),
+        says("Apple must keep introducing new products [S3]."),
+        planning=False,
+    )
+    first = chat.ask(QUESTION)
+    second = chat.ask("And its main risks?")
+    assert (first.status, second.status) == ("answered", "answered")
+    assert sorted(second.sources) == ["S2", "S3", "S4"]  # this turn's only; ids continue
+    assert second.calculations == {}
+    sent = model.calls[3]  # the second turn's first call
+    assert [type(m).__name__ for m in sent] == [
+        "SystemMessage",
+        "HumanMessage",
+        "AIMessage",
+        "HumanMessage",
+    ]
+    assert sent[2].text == ANSWER  # the earlier answer, without its tool calls
+
+
+def test_an_earlier_turn_s_citation_is_not_valid_in_a_new_turn() -> None:
+    repeated = "As said, R&D was $45,765 million [S1]."
+    _, chat, _ = session(
+        lookup(), share(), says(ANSWER), says(repeated), says(repeated), planning=False
+    )
+    chat.ask(QUESTION)
+    result = chat.ask("Repeat the R&D figure.")
+    assert result.status == "partial"
+    assert any("[S1] is not a source of this turn" in w for w in result.warnings)
+
+
+def test_a_turn_stopped_with_ctrl_c_leaves_the_session_usable() -> None:
+    _, chat, _ = session(
+        lookup(), KeyboardInterrupt(), lookup(), share(), says(ANSWER), planning=False
+    )
+    with pytest.raises(KeyboardInterrupt):
+        chat.ask(QUESTION)
+    result = chat.ask(QUESTION)
+    assert result.status == "answered"

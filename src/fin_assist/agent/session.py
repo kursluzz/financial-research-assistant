@@ -1,0 +1,69 @@
+# CompiledStateGraph.stream has a parameter typed `Command[Unknown]` in LangGraph 1.3, so strict
+# mode reports calls to it; only that rule is relaxed, in this file.
+# pyright: reportUnknownMemberType=false
+"""A conversation with the agent: one LangGraph thread, one turn per question.
+
+The CLI keeps one `Session` for its whole run. The graph's checkpointer (in memory) holds the
+thread, so each question sees the earlier turns; nothing is kept after the process ends.
+"""
+
+import uuid
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from typing import Any
+
+from langchain_core.runnables import RunnableConfig
+
+from fin_assist.agent.citations import cited_ids
+from fin_assist.agent.graph import Graph
+from fin_assist.agent.state import Calculation, Plan, Source, Status, new_turn
+
+# Called with each node's name and its state update while a turn runs (for progress output).
+OnUpdate = Callable[[str, Any], None]
+
+
+@dataclass(frozen=True)
+class TurnResult:
+    status: Status
+    answer: str | None
+    warnings: tuple[str, ...] = ()
+    plan: Plan | None = None
+    sources: Mapping[str, Source] = field(default_factory=dict[str, Source])
+    calculations: Mapping[str, Calculation] = field(default_factory=dict[str, Calculation])
+
+    def cited_sources(self) -> list[Source]:
+        """The sources the answer cites, in order of first citation."""
+        return [self.sources[i] for i in cited_ids(self.answer or "") if i in self.sources]
+
+    def cited_calculations(self) -> list[Calculation]:
+        ids = cited_ids(self.answer or "")
+        return [self.calculations[i] for i in ids if i in self.calculations]
+
+
+class Session:
+    def __init__(self, graph: Graph, *, tool_rounds: int, thread_id: str | None = None) -> None:
+        self.graph = graph
+        self.config: RunnableConfig = {
+            "configurable": {"thread_id": thread_id or str(uuid.uuid4())},
+            # Each tool round is two steps (agent, tools); the rest is a fixed handful.
+            "recursion_limit": 2 * tool_rounds + 20,
+            # The tool calls of one model turn run one after another, in the order asked, so the
+            # same calls always get the same [S#] ids. Run in parallel they finish in any order.
+            "max_concurrency": 1,
+        }
+
+    def ask(self, question: str, on_update: OnUpdate | None = None) -> TurnResult:
+        """Run one turn and return how it ended."""
+        for chunk in self.graph.stream(new_turn(question), self.config, stream_mode="updates"):
+            if on_update is not None:
+                for node, update in chunk.items():
+                    on_update(node, update)
+        values = self.graph.get_state(self.config).values
+        return TurnResult(
+            status=values["status"],
+            answer=values["answer"],
+            warnings=tuple(values["warnings"]),
+            plan=values["plan"],
+            sources=values["sources"],
+            calculations=values["calculations"],
+        )

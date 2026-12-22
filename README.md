@@ -4,8 +4,8 @@ A command-line agent that answers questions about Apple's 10-K filing. It search
 adds web search when the filing is not enough (current prices, competitors, news), does the
 arithmetic in code, and cites a section and page for every claim.
 
-> Work in progress. Setup, the database and parsing of the filing work; the search index and the
-> agent come next.
+> Work in progress. Parsing, search and the agent work; answer evaluations and a container image
+> come next.
 
 ## Requirements
 
@@ -73,6 +73,33 @@ stored as JSON next to their chunks.
 `make eval-retrieval` measures search on a set of questions with known answers
 ([results](docs/research/retrieval-eval.md)).
 
+## Asking questions
+
+```bash
+python src/main.py ask "What are Apple's top 3 risk factors mentioned in their latest 10-K, and what percentage of total revenue did they spend on R&D?"
+python src/main.py ask "How does Apple's gross margin compare to Microsoft's current gross margin, and what reasons does Apple cite in their 10-K for any margin pressure?"
+python src/main.py chat       # several questions in one conversation
+```
+
+The filing must be indexed first (`index`, above). The agent plans the question, searches the
+filing, searches the web for what the filing cannot answer (other companies, current data), and
+computes derived figures with a `calculate` tool that takes table cells and XBRL facts by
+reference, never numbers typed by the model (a web figure goes in as a quote that must match the
+page). Each answer is checked before it is shown: every
+`[S#]` and `[C#]` must come from this question's tool results, and every figure must be stated
+by what it cites or computed by `calculate`. An answer that fails goes back to the model once.
+
+The steps are shown on stderr as they run; the answer, its sources and calculations, and its
+status go to stdout:
+
+- `answered`: the answer passed the check;
+- `partial`: the answer is shown with the problems the check could not get fixed;
+- `exhausted`: the tool budget ran out before an answer;
+- `failed`: the model could not be reached, or planning failed.
+
+`--no-plan` skips the planning step; `--quiet` hides the steps. How it works, node by node:
+[docs/architecture.md](docs/architecture.md).
+
 ## Configuration
 
 | Variable | Meaning |
@@ -88,6 +115,11 @@ stored as JSON next to their chunks.
 | `EMBEDDING_CACHE_DIR` | Where the embedding model is stored; default `~/.cache/fin-assist/models` |
 | `EMBEDDING_QUERY_INSTRUCTION` | Prefix questions with the model's search instruction; default `true` |
 | `RETRIEVAL_TOP_K`, `RETRIEVAL_CANDIDATES`, `RRF_K` | Search: hits returned (8), candidates per list (40), fusion constant (60) |
+| `LLM_MAX_TOKENS` | Longest answer, in tokens; default 4096 |
+| `PLANNING_ENABLED` | Plan each question before answering; default `true` |
+| `AGENT_TOOL_ROUNDS` | Model turns per question that may call tools; default 6 |
+| `HISTORY_TURNS` | Earlier turns of a `chat` session the model sees; default 5 |
+| `WEB_SEARCH_RESULTS` | Pages per web search; default 5 |
 
 ## Development
 
