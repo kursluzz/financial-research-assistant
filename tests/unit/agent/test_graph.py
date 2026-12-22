@@ -3,6 +3,7 @@
 import logging
 import time
 from collections.abc import Sequence
+from datetime import date
 from typing import Literal
 
 import pytest
@@ -88,6 +89,16 @@ def test_with_planning_the_plan_comes_first_and_guides_the_agent() -> None:
     assert model.structured_method == "function_calling"  # not json_schema, per the spike
     assert "Never plan a filing search for another company" in system_prompt(model, 0)
     assert "1. document_qa: find R&D and net sales" in system_prompt(model, 1)
+
+
+def test_the_prompts_give_the_model_today_s_date() -> None:
+    model = ScriptedChatModel(script=[plan(), says("Hello.")])
+    tools = build_tools(FakeFiling({}), FakeWeb(), Ledger())
+    settings = AgentSettings(today=date(2026, 12, 22))
+    chat = Session(build_graph(model, tools, settings, memory_checkpointer()), tool_rounds=6)
+    chat.ask("Hi")
+    assert "Today is December 22, 2026" in system_prompt(model, 0)  # the planner
+    assert "Today is December 22, 2026" in system_prompt(model, 1)  # the agent
 
 
 def test_without_planning_the_graph_starts_at_the_agent() -> None:

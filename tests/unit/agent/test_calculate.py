@@ -173,6 +173,45 @@ def test_wrong_inputs_for_an_operation_are_refused(
         compute(operation, [resolved(r) for r in references])
 
 
+def per_share(value: str) -> CalculationInput:
+    return CalculationInput(
+        "fact:f-423", "Diluted EPS | 2026", Decimal(value), "$ 8.98", "USD/shares", "S2", 39
+    )
+
+
+def test_a_share_price_over_earnings_per_share_is_a_p_e_ratio() -> None:
+    price = resolve(
+        "quote:S9/$337.76",
+        FakeFiling(),
+        RETRIEVED,
+        {},
+        {
+            **SOURCES,
+            "S9": Source(
+                "S9",
+                "web",
+                "AAPL quote (test page)",
+                "https://example.com/aapl",
+                "AAPL closed at $337.76.",
+                url="https://example.com/aapl",
+            ),
+        },
+    )
+    result = compute("ratio", [price, per_share("8.98")])
+    assert (result.display, result.unit) == ("37.6125", None)
+
+
+@pytest.mark.parametrize("operation", ["sum", "difference", "percentage"])
+def test_per_share_amounts_mix_with_amounts_only_in_a_ratio(operation: Operation) -> None:
+    with pytest.raises(ToolInputError, match="one unit"):
+        compute(operation, [resolved("cell:t00519/r1/c3"), per_share("8.98")])
+
+
+def test_a_per_share_amount_over_an_amount_is_refused() -> None:
+    with pytest.raises(ToolInputError, match="one unit"):
+        compute("ratio", [per_share("8.98"), resolved("cell:t00519/r1/c3")])
+
+
 def test_division_by_zero_is_refused() -> None:
     zero = Calculation("C1", "zero", "difference", "", (), Decimal(0), "$0", "USD")
     inputs = [resolved("cell:t00519/r1/c3"), resolved("calc:C1", {"C1": zero})]

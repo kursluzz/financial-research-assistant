@@ -18,8 +18,8 @@ def test_the_prompts_say_what_each_tool_cannot_do() -> None:
     tools = load("tools")
     assert "nothing about other companies" in tools
     assert "quote:S7/68.8%" in tools
-    planner = load("planner", tools=tools, max_steps=5)
+    planner = load("planner", tools=tools, max_steps=5, today="December 22, 2026")
     assert "Never plan a filing search for another company" in planner
-    system = load("system", tools=tools)
+    system = load("system", tools=tools, today="December 22, 2026")
     for rule in ("[S1]", "[C1]", "Never invent an id", "does not rank them", "unverified"):
         assert rule in system

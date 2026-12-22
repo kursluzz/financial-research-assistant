@@ -15,6 +15,7 @@ end the turn as `failed`; there is no retry here, the SDK has already retried.
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import date
 from typing import Any, Literal
 
 from langchain_core.exceptions import OutputParserException
@@ -56,6 +57,7 @@ class AgentSettings:
     planning: bool = True
     tool_rounds: int = 6  # model turns that may ask for tools, per question
     history_turns: int = 5  # earlier turns the model sees
+    today: date | None = None  # the date the prompts give the model; None means the real date
 
 
 # The state's own types, which the checkpointer may restore; LangGraph's message types and
@@ -81,8 +83,10 @@ def build_graph(
     agent_model = model.bind_tools(tools)
     planner = model.with_structured_output(Plan, method="function_calling")
     tools_text = load("tools")
-    system_prompt = load("system", tools=tools_text)
-    planner_prompt = load("planner", tools=tools_text, max_steps=MAX_PLAN_STEPS)
+    day = settings.today or date.today()
+    today = f"{day:%B} {day.day}, {day.year}"
+    system_prompt = load("system", tools=tools_text, today=today)
+    planner_prompt = load("planner", tools=tools_text, max_steps=MAX_PLAN_STEPS, today=today)
     rounds = settings.tool_rounds
 
     def plan(state: AgentState) -> dict[str, Any]:
