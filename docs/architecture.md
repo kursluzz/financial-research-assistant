@@ -39,6 +39,7 @@ or ChatAnthropic            calculation (agent/calculate.py) -> Decimal
 | `agent/citations.py` | The deterministic citation and figure check |
 | `agent/history.py` | Turn boundaries and what the model sees of earlier turns |
 | `agent/session.py`, `agent/report.py`, `agent/runtime.py` | A conversation, its output, its wiring |
+| `agent/tracing.py` | Optional Langfuse tracing: one trace per question |
 | `agent/prompts/*.md` | Every text the model reads: system, planner, budget, correction, tool descriptions |
 
 ## The graph
@@ -136,8 +137,10 @@ after another (`max_concurrency=1`), so the same calls always get the same ids.
   verified: its label says "web, unverified", and the answer must say the result rests on a web
   figure.
 
-Inputs must share a unit. Each input records the source that showed it, so every result traces
-back to a table, its page and, where there is one, the XBRL fact, or to the web page it quotes.
+Inputs must share a unit, except a `ratio` of a share price (USD) over a per-share amount
+(USD/shares), which is how a P/E ratio is computed. Each input records the source that showed
+it, so every result traces back to a table, its page and, where there is one, the XBRL fact, or
+to the web page it quotes.
 
 Expected failures come back to the model as an error `ToolMessage` it can act on: an unknown
 Item, a reference that does not resolve, a missing Tavily key, a Tavily or database error.
@@ -193,19 +196,47 @@ are not valid in a new one; the agent searches again.
 
 ## CLI flow
 
-1. `fin-assist ask "..."` or `fin-assist chat` reads the settings; invalid settings end with a
-   short message naming the variable.
+1. `fin-assist ask "..."` or `fin-assist chat` (also `fin-assist` alone, or
+   `python src/main.py`) reads the settings; invalid settings end with a short message naming
+   the variable.
 2. `open_session` builds the chat model, loads the embedding model, connects to Postgres,
    checks that a filing is indexed, creates the tools and compiles the graph. Configuration and
    database errors end here, before any question.
 3. Each question is one `graph.stream(new_turn(question))` on the session's thread. The steps
    are printed to stderr as they happen: the plan, each tool call, the citation check.
 4. The result is printed to stdout: the answer, the sources and calculations it cites, and the
-   status with its warnings or reason.
+   status with its warnings or reason. With tracing on, the link to the question's trace follows
+   on stderr.
 5. Ctrl+C during a question stops it; in `chat` the session continues and the stopped turn
    is left out of the history. Ctrl+D, an empty line or `exit` ends `chat`.
 
 `ask` exits with 0 when an answer was shown (`answered` or `partial`) and 1 otherwise.
+
+## Logging and tracing
+
+Python's `logging` writes to stderr. By default only warnings and errors show: a tool error
+sent back to the model, a provider error, a Langfuse failure. `--verbose` adds the
+application's own steps: each tool call with what it returned (ids, pages, URLs), each
+calculation with its result, the citation check and the final status. Library loggers stay at
+warning level.
+
+With `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` set, each question is one trace in
+Langfuse:
+
+```
+ask | chat (agent span)      input: the question; output: status, answer, warnings
+  LangGraph                  the graph run, recorded by Langfuse's LangChain callback handler
+    plan                     the planner's model call (generation: model, tokens, cost)
+    agent                    each model call, with the prompts it was sent
+    tools                    each tool call with its arguments and result
+    validate, finalize
+```
+
+The trace carries the model, planning and tool budget as metadata, and the tags `fin-assist`,
+the command and `status:<status>`; a `failed` turn is marked as an error. The questions of one
+`chat` share a Langfuse session, so they read as one conversation. Without keys nothing is set
+up; `doctor` checks the keys when they are set. Tracing sends the questions, the prompts and the
+tool results (filing passages, web pages) to the Langfuse server in `LANGFUSE_BASE_URL`.
 
 ## Known limits
 
@@ -218,5 +249,7 @@ are not valid in a new one; the agent searches again.
 - The model sometimes adds a sentence about its own work to a corrected answer ("I need to
   compute ..."). The prompts forbid it; nothing removes it.
 - Sessions live in memory; there are no saved sessions or approval pauses yet (ADR 0007).
+- The prompts give the model the date the session started, so "current" web searches look
+  for recent data; a session left open past midnight keeps the earlier date.
 - Calls of one model turn run one after another, for stable ids; a slow web search is not
   overlapped with filing searches.
