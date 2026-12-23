@@ -215,7 +215,8 @@ are not valid in a new one; the agent searches again.
    checks that a filing is indexed, creates the tools and compiles the graph. Configuration and
    database errors end here, before any question.
 3. Each question is one `graph.stream(new_turn(question))` on the session's thread. The steps
-   are printed to stderr as they happen: the plan, each tool call, the citation check.
+   are printed to stderr as they happen: the scope check, the plan, each tool call, the
+   citation check.
 4. The result is printed to stdout: the answer, the sources and calculations it cites, and the
    status with its warnings or reason. With tracing on, the link to the question's trace follows
    on stderr.
@@ -265,6 +266,10 @@ tool results (filing passages, web pages) to the Langfuse server in `LANGFUSE_BA
   company's own filing; the period and definition behind it are the page's.
 - The model sometimes adds a sentence about its own work to a corrected answer ("I need to
   compute ..."). The prompts forbid it; nothing removes it.
+- The scope check is a model's judgment and a topical rail, not a security boundary: it reads
+  the user's message only, not tool results or web pages, and a crafted prompt may get past it.
+  A wrong refusal of a financial question is the worse error, so the prompt leans to in scope
+  ([ADR 0011](adr/0011-scope-check-before-the-agent.md)).
 - Sessions live in memory; there are no saved sessions or approval pauses yet (ADR 0007).
 - The prompts give the model the date the session started, so "current" web searches look
   for recent data; a session left open past midnight keeps the earlier date.

@@ -148,8 +148,8 @@ flowchart LR
 ```
 
 - **Graph.** A LangGraph `StateGraph`, built by hand: `guard -> plan -> agent <-> tools ->
-  validate -> finalize` ([ADR 0007](docs/adr/0007-langgraph-agent-orchestration.md)). The planner writes up
-  to 5 steps, each naming one tool, and the plan is shown before anything runs. The agent node
+  validate -> finalize` ([ADR 0007](docs/adr/0007-langgraph-agent-orchestration.md)). The
+  planner writes up to 5 steps, each naming one tool, and the plan is shown before anything runs. The agent node
   calls the chat model with the three tools bound; LangGraph's `ToolNode` runs the calls it asks for.
 - **Scope check.** The first node, `guard`, is one short model call with structured output that
   sorts the message: about companies, filings, securities or markets (it goes on), a greeting or
@@ -301,6 +301,8 @@ Development: `ruff` (lint and format), `pyright` (strict), `pytest`. The locked 
   and web figures are checked only for a cited source
   ([answer evaluation](docs/research/answer-eval.md)). A single golden run can end `partial` on
   a correct installation about one time in eight.
+- The scope check is a model's judgment, not a security boundary: it reads the user's message,
+  not web pages or tool results, and a crafted prompt may get past it.
 - Conversations live in memory and end with the process.
 - More: [docs/architecture.md](docs/architecture.md#known-limits).
 
