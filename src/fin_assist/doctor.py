@@ -18,6 +18,7 @@ class CheckResult:
     name: str
     ok: bool
     detail: str
+    blocking: bool = True  # False: not ready yet, but a later command takes care of it
 
 
 def check_llm(chat_model: BaseChatModel, model: str) -> CheckResult:
@@ -86,9 +87,9 @@ def check_embedding_model(cache_dir: Path) -> CheckResult:
     try:
         load_embedder(cache_dir, query_instruction=False, local_files_only=True)
     except EmbeddingError:
-        return CheckResult(
-            name, False, f"{MODEL} is not in {cache_dir}; `fin-assist index` downloads it (67 MB)"
-        )
+        # Not a failure: every command that embeds (index, ask, chat) downloads it first.
+        detail = f"{MODEL} is not downloaded yet; `fin-assist index` downloads it (67 MB)"
+        return CheckResult(name, False, f"{detail} to {cache_dir}", blocking=False)
     return CheckResult(name, True, f"{MODEL} in {cache_dir}")
 
 
@@ -105,7 +106,13 @@ def run_checks(settings: Settings) -> list[CheckResult]:
     return results
 
 
+def passed(results: list[CheckResult]) -> bool:
+    """Whether nothing blocks: every check passed or will be taken care of later."""
+    return all(result.ok or not result.blocking for result in results)
+
+
 def format_report(results: list[CheckResult]) -> str:
-    return "\n".join(
-        f"[{' OK ' if result.ok else 'FAIL'}] {result.name}: {result.detail}" for result in results
-    )
+    def mark(result: CheckResult) -> str:
+        return " OK " if result.ok else "FAIL" if result.blocking else " -- "
+
+    return "\n".join(f"[{mark(r)}] {r.name}: {r.detail}" for r in results)

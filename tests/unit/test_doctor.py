@@ -10,6 +10,7 @@ from fin_assist.doctor import (
     check_llm,
     check_tavily,
     format_report,
+    passed,
 )
 
 from ..chat_fakes import ScriptedChatModel, client_error, says
@@ -68,8 +69,19 @@ def test_report_marks_each_check_and_never_shows_secrets() -> None:
     assert "tvly-x" not in report
 
 
-def test_embedding_check_reports_a_missing_model_without_downloading(tmp_path: Path) -> None:
+def test_a_missing_embedding_model_is_not_downloaded_and_is_not_a_failure(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
     result = check_embedding_model(tmp_path)
-    assert not result.ok
-    assert "fin-assist index` downloads it" in result.detail
+    assert (result.ok, result.blocking) == (False, False)
+    assert "`fin-assist index` downloads it" in result.detail
     assert list(tmp_path.iterdir()) == []  # nothing was downloaded
+    assert "Could not find" not in capfd.readouterr().err  # fastembed's own errors stay quiet
+
+
+def test_a_check_that_does_not_block_is_marked_and_passes() -> None:
+    pending = CheckResult("Embedding model", False, "not downloaded yet", blocking=False)
+    failed = CheckResult("Database", False, "cannot connect")
+    assert "[ -- ] Embedding model: not downloaded yet" in format_report([pending])
+    assert passed([CheckResult("LLM", True, "answered"), pending])
+    assert not passed([pending, failed])

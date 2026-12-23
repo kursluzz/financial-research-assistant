@@ -142,7 +142,9 @@ langgraph-sdk==0.4.17
 langsmith==0.18.1
     # via langchain-core
 loguru==0.8.0
-    # via fastembed
+    # via
+    #   fastembed
+    #   fin-assist
 lxml==6.2.1
     # via edgartools
 markdown-it-py==4.4.0
