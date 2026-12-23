@@ -90,7 +90,7 @@ python src/main.py index data/aapl-20260926.htm   # parse, embed and store the 1
 
 The 10-K is already in [data/](data/README.md), with its EDGAR source URL and hash. `index`
 downloads the embedding model on first use (about 65 MB) and takes about a minute; until then
-`doctor` reports the embedding model as missing. With
+`doctor` marks the embedding model `[ -- ]`, not downloaded yet, which is not a failure. With
 [uv](https://docs.astral.sh/uv/): `uv sync`, then `uv run fin-assist doctor` and so on.
 
 The model comes from one of two providers, chosen by `LLM_PROVIDER`; the agent is the same.

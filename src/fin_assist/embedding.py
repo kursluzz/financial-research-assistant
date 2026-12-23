@@ -91,11 +91,19 @@ def load_embedder(
 ) -> FastEmbedder:
     """Load the model from `cache_dir`, downloading it there first unless `local_files_only`."""
     from fastembed import TextEmbedding  # slow import; only commands that embed pay for it
+    from loguru import logger  # fastembed's logger
 
+    # Looking in the cache only, fastembed logs errors for a model that is simply not there yet;
+    # the caller reports that itself.
+    if local_files_only:
+        logger.disable("fastembed")
     try:
         model = TextEmbedding(MODEL, cache_dir=str(cache_dir), local_files_only=local_files_only)
     except Exception as error:  # fastembed raises plain exceptions for download and load errors
         raise EmbeddingError(f"cannot load {MODEL} into {cache_dir}: {error}") from error
+    finally:
+        if local_files_only:
+            logger.enable("fastembed")
     # fastembed keeps the tokenizer on its ONNX model object; it has no public accessor.
     tokenizer = cast(Tokenizer, model.model.tokenizer)  # type: ignore[attr-defined]
     return FastEmbedder(model, tokenizer, query_instruction=query_instruction)

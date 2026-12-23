@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 from fin_assist import __version__
 from fin_assist.config import Settings, get_settings
-from fin_assist.doctor import format_report, run_checks
+from fin_assist.doctor import format_report, passed, run_checks
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -134,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "doctor":
         results = run_checks(settings)
         print(format_report(results))
-        return 0 if all(result.ok for result in results) else 1
+        return 0 if passed(results) else 1
     if args.command == "parse":
         return _parse(args.filing, args.out, args.tables)
     if args.command == "index":
