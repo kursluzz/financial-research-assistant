@@ -18,8 +18,8 @@ def test_defaults_use_bedrock_and_the_compose_database(clean_env: pytest.MonkeyP
 
 
 def test_default_model_depends_on_the_provider(clean_env: pytest.MonkeyPatch) -> None:
-    assert make().model == "global.anthropic.claude-sonnet-4-6"
-    assert make(llm_provider="anthropic").model == "claude-sonnet-4-6"
+    assert make().model == "moonshotai.kimi-k2.5"
+    assert make(llm_provider="anthropic").model == "claude-haiku-5-5"
 
 
 def test_llm_model_overrides_the_default(clean_env: pytest.MonkeyPatch) -> None:
@@ -33,7 +33,7 @@ def test_empty_values_count_as_unset(clean_env: pytest.MonkeyPatch) -> None:
     clean_env.setenv("LLM_MODEL", "")
     settings = make()
     assert settings.tavily_api_key is None
-    assert settings.model == "global.anthropic.claude-sonnet-4-6"
+    assert settings.model == "moonshotai.kimi-k2.5"
 
 
 def test_secrets_are_hidden_in_repr(clean_env: pytest.MonkeyPatch) -> None:

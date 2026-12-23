@@ -36,7 +36,7 @@ Example outputs for both example questions and three more: [docs/examples/](docs
 - Python 3.11 or newer
 - Postgres with pgvector: Docker runs one with `docker compose up -d`, or set `DATABASE_URL`
   to your own server
-- Access to Claude on Amazon Bedrock, or an Anthropic API key
+- An Anthropic API key, or access to Amazon Bedrock
 - A Tavily API key (free tier) for web search
 - Optional: a Langfuse project for tracing (free tier)
 
@@ -58,12 +58,15 @@ downloads the embedding model on first use (about 65 MB) and takes about a minut
 `doctor` reports the embedding model as missing. With
 [uv](https://docs.astral.sh/uv/): `uv sync`, then `uv run fin-assist doctor` and so on.
 
-The model is Claude Sonnet 4.6, through Amazon Bedrock (default) or the Anthropic API; both
-run the same agent and were checked on the example questions.
+The model comes from one of two providers, chosen by `LLM_PROVIDER`; the agent is the same.
+Each provider's default model passed every check of the answer evaluation, like Claude Sonnet
+4.6, at a fraction of its cost ([model comparison](docs/research/model-eval.md)):
 
-- Bedrock: the AWS credentials come from the standard chain (`~/.aws`, SSO, a role, or keys in
-  `.env`); set `AWS_REGION`.
-- Anthropic API: set `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`.
+- Anthropic API (`.env.example`'s choice): Claude Haiku 5.5. Set `ANTHROPIC_API_KEY`.
+- Amazon Bedrock (the default when `LLM_PROVIDER` is unset): Kimi K2.5. The AWS credentials come
+  from the standard chain (`~/.aws`, SSO, a role, or keys in `.env`); set `AWS_REGION`.
+
+`LLM_MODEL` picks another model, such as `global.anthropic.claude-sonnet-4-6` on Bedrock.
 
 ## Asking questions
 
@@ -92,7 +95,7 @@ model and fake search results: `pytest tests/e2e`.
 ```mermaid
 flowchart LR
     Q[question] --> P[plan]
-    P --> A[agent: Claude]
+    P --> A[agent: chat model]
     A -->|tool calls| T[tools]
     T --> A
     A -->|answer| V[citation check]
@@ -106,7 +109,7 @@ flowchart LR
 - **Graph.** A LangGraph `StateGraph`, built by hand: `plan -> agent <-> tools -> validate ->
   finalize` ([ADR 0007](docs/adr/0007-langgraph-agent-orchestration.md)). The planner writes up
   to 5 steps, each naming one tool, and the plan is shown before anything runs. The agent node
-  calls Claude with the three tools bound; LangGraph's `ToolNode` runs the calls it asks for.
+  calls the chat model with the three tools bound; LangGraph's `ToolNode` runs the calls it asks for.
 - **Tools.** Three LangChain `StructuredTool`s with Pydantic input schemas, created in
   `agent/tools.py` and bound to the model with `bind_tools`. Their descriptions are prompt
   files.
@@ -192,7 +195,7 @@ nothing is sent; with them, the questions, prompts and tool results go to the La
 | Variable | Meaning |
 | --- | --- |
 | `LLM_PROVIDER` | `bedrock` (default) or `anthropic` |
-| `LLM_MODEL` | Optional; default Claude Sonnet 4.6 for the chosen provider |
+| `LLM_MODEL` | Optional; default `claude-haiku-5-5` on the Anthropic API, `moonshotai.kimi-k2.5` on Bedrock |
 | `AWS_REGION` | Bedrock region |
 | `AWS_PROFILE` | Optional named AWS profile; without it the standard AWS chain is used |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Optional explicit keys, set both; `AWS_SESSION_TOKEN` too for temporary keys |
@@ -205,7 +208,7 @@ nothing is sent; with them, the questions, prompts and tool results go to the La
 | `EMBEDDING_QUERY_INSTRUCTION` | Prefix questions with the model's search instruction; default `true` |
 | `RETRIEVAL_TOP_K`, `RETRIEVAL_CANDIDATES`, `RRF_K` | Search: hits returned (8), candidates per list (40), fusion constant (60) |
 | `LLM_MAX_TOKENS` | Longest answer, in tokens; default 4096 |
-| `LLM_TEMPERATURE` | Default 0; `default` sends none, for models that refuse the parameter (Claude Haiku 5.5) |
+| `LLM_TEMPERATURE` | Unset: 0, or none for models that refuse one (Claude Haiku 5.5); `default` always sends none |
 | `PLANNING_ENABLED` | Plan each question before answering; default `true` |
 | `AGENT_TOOL_ROUNDS` | Model turns per question that may call tools; default 6 |
 | `HISTORY_TURNS` | Earlier turns of a `chat` session the model sees; default 5 |
@@ -216,7 +219,7 @@ nothing is sent; with them, the questions, prompts and tool results go to the La
 | Package | Used for | Why this one |
 | --- | --- | --- |
 | `langgraph` | The agent graph | Explicit nodes and routing that can be tested with a fake model; checkpointed state for conversations ([ADR 0007](docs/adr/0007-langgraph-agent-orchestration.md)) |
-| `langchain-aws`, `langchain-anthropic`, `langchain-core` | Claude as a chat model, tools | One interface for Bedrock and the Anthropic API, with tool binding and structured output ([ADR 0001](docs/adr/0001-claude-through-the-anthropic-sdk.md)) |
+| `langchain-aws`, `langchain-anthropic`, `langchain-core` | The chat model, tools | One interface for Bedrock and the Anthropic API, with tool binding and structured output ([ADR 0001](docs/adr/0001-claude-through-the-anthropic-sdk.md)) |
 | `anthropic`, `botocore` | Provider errors | The exception types that end a question as `failed` with its reason |
 | `edgartools` | Parsing the 10-K | Understands SEC filings: Items, tables, inline XBRL facts; works offline ([ADR 0006](docs/adr/0006-edgartools-behind-an-adapter.md)) |
 | `fastembed` | Embeddings | A small local model (`bge-small-en-v1.5`, ONNX): no GPU, no API key ([ADR 0008](docs/adr/0008-local-embeddings.md)) |

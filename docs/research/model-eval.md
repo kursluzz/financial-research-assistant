@@ -1,7 +1,8 @@
 # Model comparison: answer evaluation
 
-Status: first run, 2026-12-23. The default model is unchanged until this comparison is reviewed
-([ADR 0001](../adr/0001-claude-through-the-anthropic-sdk.md)).
+Status: first run, 2026-12-23. Decision taken from it: Kimi K2.5 is the default on Bedrock and
+Claude Haiku 5.5 on the Anthropic API
+([ADR 0010](../adr/0010-default-models-from-the-answer-evaluation.md)).
 
 The question: can a much cheaper model replace Claude Sonnet 4.6 without worse answers? Each
 question costs the most in input tokens, because every tool round sends the prompt, the tool

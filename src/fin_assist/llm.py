@@ -28,10 +28,29 @@ PROVIDER_ERRORS: tuple[type[Exception], ...] = (
 _BEDROCK_CONFIG = Config(retries={"mode": "standard", "max_attempts": 3}, read_timeout=120)
 _ANTHROPIC_RETRIES = 2
 
+# Models that answer HTTP 400 to a temperature: the Claude 5 generation on the Anthropic API and
+# on Bedrock, and Kimi K3 on Bedrock. Matched as part of the model id.
+_NO_TEMPERATURE = (
+    "claude-haiku-5",
+    "claude-sonnet-5",
+    "claude-opus-5",
+    "claude-fable-5",
+    "claude-mythos-5",
+    "kimi-k3",
+)
+
+
+def temperature(settings: Settings) -> float | None:
+    """LLM_TEMPERATURE; unset, 0 for a model that takes one and None (send none) otherwise."""
+    if settings.llm_temperature == "default":
+        return None
+    if settings.llm_temperature is not None:
+        return settings.llm_temperature
+    return None if any(name in settings.model for name in _NO_TEMPERATURE) else 0.0
+
 
 def make_chat_model(settings: Settings) -> BaseChatModel:
-    """The chat model of the configured provider, at LLM_TEMPERATURE (0 unless set)."""
-    temperature = None if settings.llm_temperature == "default" else settings.llm_temperature
+    """The chat model of the configured provider, at its temperature (see `temperature`)."""
     if settings.llm_provider == "anthropic":
         api_key = secret(settings.anthropic_api_key)
         if api_key is None:
@@ -39,7 +58,7 @@ def make_chat_model(settings: Settings) -> BaseChatModel:
         return ChatAnthropic(
             model_name=settings.model,
             api_key=settings.anthropic_api_key,  # pyright: ignore[reportArgumentType]
-            temperature=temperature,
+            temperature=temperature(settings),
             max_tokens_to_sample=settings.llm_max_tokens,
             max_retries=_ANTHROPIC_RETRIES,
             timeout=None,
@@ -52,7 +71,7 @@ def make_chat_model(settings: Settings) -> BaseChatModel:
         aws_access_key_id=settings.aws_access_key_id,
         aws_secret_access_key=settings.aws_secret_access_key,
         aws_session_token=settings.aws_session_token,
-        temperature=temperature,
+        temperature=temperature(settings),
         max_tokens=settings.llm_max_tokens,
         config=_BEDROCK_CONFIG,
     )

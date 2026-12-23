@@ -78,7 +78,7 @@ class Candidate:
     model: str
     input_price: float
     output_price: float
-    temperature: float | Literal["default"] = 0.0
+    temperature: float | Literal["default"] | None = None  # as LLM_TEMPERATURE
     baseline: bool = False
     notes: str = ""
 
