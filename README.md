@@ -149,8 +149,9 @@ flowchart LR
 
 - **Graph.** A LangGraph `StateGraph`, built by hand: `guard -> plan -> agent <-> tools ->
   validate -> finalize` ([ADR 0007](docs/adr/0007-langgraph-agent-orchestration.md)). The
-  planner writes up to 5 steps, each naming one tool, and the plan is shown before anything runs. The agent node
-  calls the chat model with the three tools bound; LangGraph's `ToolNode` runs the calls it asks for.
+  planner writes up to 5 steps, each naming one tool, and the plan is shown before anything
+  runs. The agent node calls the chat model with the three tools bound; LangGraph's `ToolNode`
+  runs the calls it asks for.
 - **Scope check.** The first node, `guard`, is one short model call with structured output that
   sorts the message: about companies, filings, securities or markets (it goes on), a greeting or
   a question about the assistant (answered without a plan or tools), or anything else, a recipe
