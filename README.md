@@ -187,8 +187,12 @@ hits. Retrieval results: [docs/research/retrieval-eval.md](docs/research/retriev
 With `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` in `.env`, every question is a trace in
 [Langfuse](https://langfuse.com): the plan, each model call with its prompts, tokens and cost,
 each tool call with its result, and the final status as a tag. A `chat` session is one
-Langfuse session. The link to the trace is printed after each answer. Without the keys,
-nothing is sent; with them, the questions, prompts and tool results go to the Langfuse server.
+Langfuse session. The link to the trace is printed after each answer. With them, the questions,
+prompts and tool results go to the Langfuse server.
+
+Tracing needs no account to run the project: leave the keys unset (as `.env.example` does) and
+nothing is sent, no client is created, and `doctor` reports "keys not set; tracing is off".
+Logging with `--verbose` shows the agent's steps locally instead.
 
 ## Configuration
 
