@@ -85,7 +85,9 @@ its sources and calculations, and its status go to stdout:
 - `failed`: no answer; the reason is shown (for example, the model could not be reached).
 
 Options: `--no-plan` skips the planning step, `--quiet` hides the steps, `-v` / `--verbose`
-logs each tool result, calculation and the final status.
+logs each tool result, calculation and the final status. They go before or after the command:
+`python src/main.py -v` starts the interactive session with logging, and
+`python src/main.py ask -v "..."` answers one question with it.
 
 The two example questions also run end to end in the tests, through the CLI with a scripted
 model and fake search results: `pytest tests/e2e`.

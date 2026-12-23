@@ -19,6 +19,9 @@ def build_parser() -> argparse.ArgumentParser:
         description="Answer questions about Apple's 10-K filing, with web search when needed.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    # The agent options are accepted before the command too, so `main.py -v` starts a chat
+    # with logging; for `ask` and `chat` they may also follow the command.
+    _agent_options(parser, top=True)
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("doctor", help="check the model, the database and the search key")
     parse = commands.add_parser("parse", help="parse a 10-K and write its chunks as JSON lines")
@@ -72,17 +75,35 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _agent_options(parser: argparse.ArgumentParser) -> None:
+def _agent_options(parser: argparse.ArgumentParser, *, top: bool = False) -> None:
+    # A subcommand's default would overwrite the value given before the command; there the
+    # options have no default, and the top-level parser's stand.
+    def default(value: object) -> object:
+        return value if top else argparse.SUPPRESS
+
     planning = parser.add_mutually_exclusive_group()
     planning.add_argument(
-        "--plan", dest="planning", action="store_true", default=None, help="plan first"
+        "--plan", dest="planning", action="store_true", default=default(None), help="plan first"
     )
     planning.add_argument(
-        "--no-plan", dest="planning", action="store_false", help="skip the planning step"
+        "--no-plan",
+        dest="planning",
+        action="store_false",
+        default=default(None),
+        help="skip the planning step",
     )
-    parser.add_argument("--quiet", action="store_true", help="do not show the steps as they run")
     parser.add_argument(
-        "-v", "--verbose", action="store_true", help="log tool calls and their results to stderr"
+        "--quiet",
+        action="store_true",
+        default=default(False),
+        help="do not show the steps as they run",
+    )
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        action="store_true",
+        default=default(False),
+        help="log tool calls and their results to stderr",
     )
 
 
@@ -90,9 +111,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command is None:
-        # `fin-assist` alone starts an interactive session.
-        args = parser.parse_args(["chat"])
-    _configure_logging(verbose=getattr(args, "verbose", False))
+        # `fin-assist` alone starts an interactive session, with the options given.
+        args.command = "chat"
+    _configure_logging(verbose=args.verbose)
     try:
         settings = get_settings()
     except ValidationError as error:
