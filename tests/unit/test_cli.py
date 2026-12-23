@@ -97,6 +97,32 @@ def test_verbose_logs_the_application_s_info_messages(
         logger.setLevel(logging.NOTSET)
 
 
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["-v", "--no-plan", "ask", "anything"],
+        ["ask", "anything", "-v", "--no-plan"],
+        ["-v", "--no-plan"],  # no command: the session starts with the options given
+    ],
+)
+def test_the_agent_options_work_before_or_after_the_command(
+    stand_in: StandInSession, monkeypatch: pytest.MonkeyPatch, argv: list[str]
+) -> None:
+    monkeypatch.setattr("builtins.input", lambda prompt="": "")
+    logger = logging.getLogger("fin_assist")
+    try:
+        assert cli.main(argv) == 0
+        assert logger.level == logging.INFO
+        assert stand_in.planning == [False]
+    finally:
+        logger.setLevel(logging.NOTSET)
+
+
+def test_options_after_the_command_win_over_those_before_it(stand_in: StandInSession) -> None:
+    assert cli.main(["--no-plan", "ask", "anything", "--plan"]) == 0
+    assert stand_in.planning == [True]
+
+
 def test_invalid_settings_give_a_short_message(
     clean_env: pytest.MonkeyPatch,
     monkeypatch: pytest.MonkeyPatch,
