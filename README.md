@@ -121,7 +121,8 @@ check); the answer, its sources and calculations, and its status go to stdout:
 - `declined`: the question is outside what the assistant answers (see the scope check below).
 
 Options: `--no-plan` skips the planning step, `--quiet` hides the steps, `-v` / `--verbose`
-logs each tool result, calculation and the final status. They go before or after the command:
+logs each model call (step, model, tokens, time, what it decided), each tool result and
+calculation, the final status and the question's token usage. They go before or after the command:
 `python src/main.py -v` starts the interactive session with logging, and
 `python src/main.py ask -v "..."` answers one question with it.
 
