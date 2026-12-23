@@ -99,8 +99,10 @@ def build_graph(
         except PROVIDER_ERRORS as error:
             log.error("planner call failed: %s", describe_provider_error(error))
             return {"error": f"Planning failed: {describe_provider_error(error)}"}
-        except (ValidationError, OutputParserException) as error:
-            first_line = str(error).splitlines()[0]
+        except (ValidationError, OutputParserException, KeyError) as error:
+            # A reply that calls another tool instead of the plan schema: LangChain's own parser
+            # raises OutputParserException, langchain-aws's a KeyError with the tool's name.
+            first_line = str(error).splitlines()[0] if str(error) else repr(error)
             log.error("planner returned an invalid plan: %s", first_line)
             return {"error": f"Planning failed: the model's plan is not valid: {first_line}"}
         if not isinstance(result, Plan):

@@ -24,7 +24,8 @@ from fin_assist.agent.citations import Figure, figures
 from fin_assist.agent.filing import FilingIndex, ToolInputError
 from fin_assist.agent.state import Calculation, CalculationInput, Operation, Source
 
-_CELL = re.compile(r"cell:(?P<table>t\w+)/r(?P<row>\d+)/(?P<col>c\d+)")
+# Columns are c<n> under a header, or g<n> for values the parser found under no header.
+_CELL = re.compile(r"cell:(?P<table>t\w+)/r(?P<row>\d+)/(?P<col>[cg]\d+)")
 _FACT = re.compile(r"fact:(?P<fact>[\w-]+)")
 _CALC = re.compile(r"calc:(?P<calc>C\d+)")
 _QUOTE = re.compile(r"quote:(?P<source>S\d+)/(?P<figure>.+)")
