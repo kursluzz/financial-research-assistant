@@ -110,6 +110,27 @@ most (Sonnet 4.6: about $0.29, Claude Haiku 5.5: $0.008), because it takes the m
   other Bedrock runs, it was throttled (HTTP 429) on 13 of 18 answers. With 20 seconds between
   questions it was throttled on none. The account's token quota limits it, not the model.
 
+## Choosing a model
+
+The requirements: every check passed, the lowest cost per answer, data that stays inside the
+cloud account (Bedrock), and a model an organisation's model policy accepts. No model meets all
+four today; the candidates:
+
+| Model | Passed | Cost per answer | Where | Origin | Fits | Gap |
+| --- | --- | --- | --- | --- | --- | --- |
+| Claude Haiku 5.5 | 18/18 | $0.0035 | Anthropic API; Bedrock once enabled | US | All checks, the lowest cost, the best answers after Sonnet 4.6 | Not enabled on Bedrock for this account yet |
+| MiniMax M2.1 | 18/18 | $0.0069 | Bedrock | China | All checks, half of Kimi K2.5's cost | One run only, after the tool-choice fix; origin |
+| Kimi K2.5 | 18/18 | $0.0138 | Bedrock | China | All checks in two runs, before and after the fix | Origin; does not label web figures as unverified |
+| Ministral 3 14B | 16/18 | $0.0079 | Bedrock | France | Best model of non-Chinese origin on Bedrock | Ran out of tool rounds on one question, both times |
+
+- **Target:** Claude Haiku 5.5 on Bedrock (`global.anthropic.claude-haiku-5-5`), once enabled for
+  the account. It meets every requirement; rerun it there with `make eval-answers` first.
+- **Until then, on Bedrock:** Kimi K2.5 (the current default) where models of Chinese origin are
+  accepted, Ministral 3 14B where they are not.
+- **To lower the Bedrock cost further:** MiniMax M2.1, after a second run confirms its 18/18.
+- **Not recommended:** the other models. DeepSeek V3.2 passes 16/18 but costs more than every
+  candidate above; the rest pass 13/18 or fewer.
+
 ## Defects found and fixed while building this
 
 - **Forced tool choice on Bedrock.** `langchain-aws` forces a tool (as the planner's structured

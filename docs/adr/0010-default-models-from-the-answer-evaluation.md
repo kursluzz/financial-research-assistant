@@ -33,7 +33,8 @@ listed on Bedrock but not enabled for the account the evaluation used.
   price defined in the Langfuse project.
 - Kimi K2.5 is a model of Chinese origin. It runs inside AWS on Bedrock, but an organisation's
   model policy may exclude it; Claude Haiku 5.5 on Bedrock is the alternative once it is enabled
-  for the account.
+  for the account, and Ministral 3 14B until then
+  ([choosing a model](../research/model-eval.md#choosing-a-model)).
 - The evaluation is small (9 questions) and checks figures, citations and tools, not the
   reasoning of an answer. A default change is rerun with `make eval-answers MODELS=...`.
 - The example outputs in [docs/examples/](../examples/README.md) were produced with Claude
