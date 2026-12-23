@@ -49,3 +49,8 @@ def test_a_partial_answer_shows_its_warnings() -> None:
 def test_a_failed_turn_has_no_answer_and_gives_the_reason() -> None:
     text = format_result(TurnResult("failed", None, ("Planning failed: ThrottlingException",)))
     assert text == "Status: failed (no answer)\nReason:\n  - Planning failed: ThrottlingException"
+
+
+def test_a_declined_question_says_so() -> None:
+    text = format_result(TurnResult("declined", "I can only help with questions about companies."))
+    assert text.endswith("Status: declined (the question is outside what this assistant answers)")

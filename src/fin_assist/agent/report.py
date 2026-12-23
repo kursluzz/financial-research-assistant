@@ -8,6 +8,7 @@ _STATUS_NOTES = {
     "partial": "the answer has problems the citation check could not get fixed; read it with care",
     "exhausted": "the tool budget ran out before an answer was written",
     "failed": "no answer",
+    "declined": "the question is outside what this assistant answers",
 }
 
 

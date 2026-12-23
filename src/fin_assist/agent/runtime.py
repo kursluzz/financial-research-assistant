@@ -20,6 +20,7 @@ from fin_assist.retrieval.search import SearchSettings
 def agent_settings(settings: Settings, planning: bool | None = None) -> AgentSettings:
     return AgentSettings(
         planning=settings.planning_enabled if planning is None else planning,
+        guard=settings.guardrails_enabled,
         tool_rounds=settings.agent_tool_rounds,
         history_turns=settings.history_turns,
     )
@@ -57,6 +58,7 @@ def open_session(
             metadata={
                 "model": settings.model,
                 "planning": str(config.planning).lower(),
+                "guard": str(config.guard).lower(),
                 "tool_rounds": str(config.tool_rounds),
             },
         )

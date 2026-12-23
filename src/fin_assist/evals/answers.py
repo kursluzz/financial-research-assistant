@@ -35,7 +35,16 @@ from fin_assist.agent.session import Session, TurnResult
 
 log = logging.getLogger(__name__)
 
-CHECKS = ("status", "figures", "mentions", "sections", "web source", "tools", "not found")
+CHECKS = (
+    "status",
+    "figures",
+    "mentions",
+    "sections",
+    "web source",
+    "tools",
+    "no tools",
+    "not found",
+)
 _NOT_FOUND = re.compile(
     r"\b(not|no|neither|nor)\b[^.]{0,120}\b(disclos|report|break|provid|includ|mention|"
     r"separate|specif|list|contain|present|state)",
@@ -53,6 +62,7 @@ class AnswerQuestion:
     sections: tuple[str, ...] = ()  # each must appear in the location of a cited filing source
     web_source: bool = False
     tools: tuple[str, ...] = ()
+    no_tools: bool = False  # a greeting or a declined question: answered without any tool
     not_found: bool = False
     example: int | None = None
 
@@ -65,6 +75,7 @@ class AnswerQuestion:
             "sections": bool(self.sections),
             "web source": self.web_source,
             "tools": bool(self.tools),
+            "no tools": self.no_tools,
             "not found": self.not_found,
         }
         return tuple(name for name in CHECKS if wanted[name])
@@ -145,6 +156,7 @@ def load_questions(path: Path) -> list[AnswerQuestion]:
             sections=tuple(item.get("sections", [])),
             web_source=item.get("web_source", False),
             tools=tuple(item.get("tools", [])),
+            no_tools=item.get("no_tools", False),
             not_found=item.get("not_found", False),
             example=item.get("example"),
         )
@@ -178,6 +190,7 @@ def check(
         ),
         "web source": any(s.kind == "web" for s in cited),
         "tools": all(tool in tool_calls for tool in question.tools),
+        "no tools": not tool_calls,
         "not found": bool(_NOT_FOUND.search(answer)),
     }
     return {name: outcome[name] for name in question.checks()}
@@ -317,8 +330,9 @@ def report(
     baseline = next((s for s in summaries if s.candidate.baseline), None)
     lines = [header] if header else []
     lines += [
-        "| Model | Provider | Price in / out ($/M) | Passed | Checks | Answered / partial "
-        "/ failed | Cost per answer | vs baseline | Time per answer | Re-asked (throttled) |",
+        "| Model | Provider | Price in / out ($/M) | Passed | Checks "
+        "| Answered / partial / declined / failed | Cost per answer | vs baseline "
+        "| Time per answer | Re-asked (throttled) |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     ranked = sorted(summaries, key=lambda s: (-s.passed / max(s.answers, 1), s.mean_cost))
@@ -331,7 +345,8 @@ def report(
             f"| {c.label}{' (baseline)' if c.baseline else ''} | {c.provider} "
             f"| {c.input_price:g} / {c.output_price:g} | {s.passed}/{s.answers} "
             f"| {s.checks_passed:.0%} | {s.count('answered')} / {s.count('partial')} / "
-            f"{s.count('failed') + s.count('exhausted')} | ${s.mean_cost:.4f} | {relative} "
+            f"{s.count('declined')} / {s.count('failed') + s.count('exhausted')} "
+            f"| ${s.mean_cost:.4f} | {relative} "
             f"| {s.mean_seconds:.0f} s | {sum(r.throttled for r in s.runs)} |"
         )
     lines += ["", "## By question", ""]

@@ -464,7 +464,9 @@ def _show_progress(node: str, update: Any) -> None:
     if not isinstance(update, dict):
         return
     values: dict[str, Any] = update  # pyright: ignore[reportUnknownVariableType]
-    if node == "plan" and values.get("plan") is not None:
+    if node == "guard" and values.get("scope") is not None:
+        print(f"scope: {values['scope']}", file=sys.stderr)
+    elif node == "plan" and values.get("plan") is not None:
         steps = describe_plan(values["plan"]) or "(no tool needed)"
         print("plan:\n" + "\n".join(f"  {line}" for line in steps.splitlines()), file=sys.stderr)
     elif node == "agent":

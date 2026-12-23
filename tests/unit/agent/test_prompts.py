@@ -23,3 +23,12 @@ def test_the_prompts_say_what_each_tool_cannot_do() -> None:
     system = load("system", tools=tools, today="December 22, 2026")
     for rule in ("[S1]", "[C1]", "Never invent an id", "does not rank them", "unverified"):
         assert rule in system
+
+
+def test_the_agent_keeps_to_its_scope_and_gives_no_advice() -> None:
+    system = load("system", tools=load("tools"), today="December 22, 2026")
+    assert "Decline anything else" in system
+    assert "Do not give personal investment advice" in system
+    guard = load("guard", today="December 22, 2026")
+    for kind in ("in_scope", "conversation", "out_of_scope"):
+        assert f"- {kind}:" in guard
