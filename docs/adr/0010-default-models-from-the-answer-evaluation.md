@@ -10,10 +10,10 @@ the tool descriptions and the retrieved passages again, so Sonnet 4.6 cost about
 on average and about $0.29 on the second example question.
 
 The answer evaluation ([model-eval.md](../research/model-eval.md), 2026-12-23) ran 9 questions
-twice on Sonnet 4.6 and eight cheaper models, with the same agent, prompts and tools, and checked
-the answers by code. Claude Haiku 5.5 (Anthropic API) and Kimi K2.5 (Bedrock) passed all 18 like
-Sonnet 4.6, at 4% and 15% of its cost per answer. Claude Haiku 5.5 is listed on Bedrock but not
-enabled for the account the evaluation used.
+twice on Sonnet 4.6 and 16 cheaper models, with the same agent, prompts and tools, and checked
+the answers by code. Claude Haiku 5.5 (Anthropic API), MiniMax M2.1 and Kimi K2.5 (Bedrock)
+passed all 18 like Sonnet 4.6, at 4%, 8% and 16% of its cost per answer. Claude Haiku 5.5 is
+listed on Bedrock but not enabled for the account the evaluation used.
 
 ## Decision
 
@@ -27,7 +27,7 @@ enabled for the account the evaluation used.
 
 ## Consequences
 
-- An answer costs about $0.0135 on Bedrock and $0.0035 on the Anthropic API at list prices,
+- An answer costs about $0.014 on Bedrock and $0.0035 on the Anthropic API at list prices,
   instead of about $0.09.
 - Langfuse prices Claude models itself; for Kimi K2.5 it shows tokens, and the cost needs a model
   price defined in the Langfuse project.
@@ -44,5 +44,11 @@ enabled for the account the evaluation used.
 - **Keep Claude Sonnet 4.6:** the same results on every check at 7 to 25 times the cost.
 - **Claude Haiku 5.5 as the only default:** the cheapest model that passed, but on the Anthropic
   API only for this account until Bedrock enables it.
-- **Cheaper Bedrock models** (DeepSeek V3.2, Nova 2 Lite, Mistral Large 3, Nova Pro, MiniMax
-  M2.5, gpt-oss-120b): each failed checks, on citation format, planning or finding the figure.
+- **MiniMax M2.1 on Bedrock:** also 18/18, at about half of Kimi K2.5's cost; it passed only
+  once the planner's tool choice was forced, in the last run of the day, and is of Chinese origin
+  too.
+- **Ministral 3 14B on Bedrock:** the best model of non-Chinese origin there, 16/18 at 9% of
+  Sonnet's cost; both failures were the same question.
+- **Other Bedrock models** (DeepSeek V3.2, Nova 2 Lite and Pro, Mistral Large 3, Ministral 8B and
+  3B, GLM 4.7 Flash, Qwen3 Next, MiniMax M2.5, gpt-oss-120b, Gemma 3 12B, Nemotron Nano 9B):
+  each failed more checks, on citation format, planning or finding the figure.

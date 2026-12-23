@@ -100,10 +100,10 @@ the [ADRs](adr/README.md) and only linked here.
   `--verbose`.
 - **Done:** the answer evaluation, `fin-assist eval-answers`: 9 questions with known answers,
   checked by code (status, figures, cited sections, tools, a cited web source, "not reported"),
-  with token cost and time per answer, run on Claude Sonnet 4.6 and eight cheaper models
-  ([model comparison](research/model-eval.md)).
-- **Not done:** a model-graded check of the reasons and wording of answers, and runs with
-  planning off.
+  with token cost and time per answer, run on Claude Sonnet 4.6 and 16 cheaper models, with
+  planning on and, for eight of them, off ([model comparison](research/model-eval.md)); the
+  default models come from it ([ADR 0010](adr/0010-default-models-from-the-answer-evaluation.md)).
+- **Not done:** a model-graded check of the reasons and wording of answers.
 - **Depends on:** M3.
 
 ## M5. Documentation

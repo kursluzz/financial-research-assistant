@@ -1,0 +1,403 @@
+{
+  "candidate": {
+    "name": "nemotron-nano-9b-v2",
+    "label": "Nemotron Nano 9B v2",
+    "provider": "bedrock",
+    "model": "nvidia.nemotron-nano-9b-v2",
+    "input_price": 0.06,
+    "output_price": 0.23,
+    "temperature": null,
+    "planning": null,
+    "baseline": false,
+    "notes": ""
+  },
+  "date": "2026-12-23",
+  "runs": [
+    {
+      "question": "risks-and-rnd",
+      "status": "failed",
+      "answer": null,
+      "checks": {
+        "status": false,
+        "figures": false,
+        "sections": false,
+        "tools": false
+      },
+      "input_tokens": 883,
+      "output_tokens": 1232,
+      "cost": 0.00033634,
+      "seconds": 9.5,
+      "tool_calls": [],
+      "corrections": 0,
+      "warnings": [
+        "Planning failed: the model's plan is not valid: 1 validation error for Plan"
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/b5a78ae6b25a5248342b42c86209a570",
+      "throttled": 0
+    },
+    {
+      "question": "gross-margin-vs-microsoft",
+      "status": "failed",
+      "answer": null,
+      "checks": {
+        "status": false,
+        "figures": false,
+        "sections": false,
+        "web source": false,
+        "tools": false
+      },
+      "input_tokens": 883,
+      "output_tokens": 1043,
+      "cost": 0.00029287,
+      "seconds": 8.1,
+      "tool_calls": [],
+      "corrections": 0,
+      "warnings": [
+        "Planning failed: the model's plan is not valid: 1 validation error for Plan"
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/641dd1ed8415e5ecf5625f7cfedb7f43",
+      "throttled": 0
+    },
+    {
+      "question": "net-sales",
+      "status": "failed",
+      "answer": null,
+      "checks": {
+        "status": false,
+        "figures": false,
+        "tools": false
+      },
+      "input_tokens": 867,
+      "output_tokens": 383,
+      "cost": 0.00014011,
+      "seconds": 3.7,
+      "tool_calls": [],
+      "corrections": 0,
+      "warnings": [
+        "Planning failed: the model's plan is not valid: 1 validation error for Plan"
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/267d18294f3e4a7b1caf79242d765156",
+      "throttled": 0
+    },
+    {
+      "question": "diluted-eps",
+      "status": "failed",
+      "answer": null,
+      "checks": {
+        "status": false,
+        "figures": false,
+        "tools": false
+      },
+      "input_tokens": 880,
+      "output_tokens": 1739,
+      "cost": 0.00045277,
+      "seconds": 13.3,
+      "tool_calls": [],
+      "corrections": 0,
+      "warnings": [
+        "Planning failed: the model's plan is not valid: 1 validation error for Plan"
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/1b1be00e64a2ad21c86470c55db05634",
+      "throttled": 0
+    },
+    {
+      "question": "services-growth",
+      "status": "failed",
+      "answer": null,
+      "checks": {
+        "status": false,
+        "figures": false,
+        "tools": false
+      },
+      "input_tokens": 878,
+      "output_tokens": 680,
+      "cost": 0.00020908000000000002,
+      "seconds": 5.7,
+      "tool_calls": [],
+      "corrections": 0,
+      "warnings": [
+        "Planning failed: the model's plan is not valid: 1 validation error for Plan"
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/177109ef17c8c356d18572e9ad91c7f3",
+      "throttled": 0
+    },
+    {
+      "question": "greater-china",
+      "status": "failed",
+      "answer": null,
+      "checks": {
+        "status": false,
+        "figures": false,
+        "tools": false
+      },
+      "input_tokens": 878,
+      "output_tokens": 886,
+      "cost": 0.00025645999999999997,
+      "seconds": 6.7,
+      "tool_calls": [],
+      "corrections": 0,
+      "warnings": [
+        "Planning failed: the model's plan is not valid: 1 validation error for Plan"
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/0529580afa2aaa8c0599d9ced57981ad",
+      "throttled": 0
+    },
+    {
+      "question": "employees",
+      "status": "failed",
+      "answer": null,
+      "checks": {
+        "status": false,
+        "figures": false,
+        "sections": false,
+        "tools": false
+      },
+      "input_tokens": 872,
+      "output_tokens": 444,
+      "cost": 0.00015444,
+      "seconds": 3.4,
+      "tool_calls": [],
+      "corrections": 0,
+      "warnings": [
+        "Planning failed: the model's plan is not valid: 1 validation error for Plan"
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/ab007576b89fe0d10e8411bdf72b9d06",
+      "throttled": 0
+    },
+    {
+      "question": "not-in-the-filing",
+      "status": "failed",
+      "answer": null,
+      "checks": {
+        "status": false,
+        "tools": false,
+        "not found": false
+      },
+      "input_tokens": 869,
+      "output_tokens": 499,
+      "cost": 0.00016691,
+      "seconds": 3.8,
+      "tool_calls": [],
+      "corrections": 0,
+      "warnings": [
+        "Planning failed: the model's plan is not valid: 1 validation error for Plan"
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/5e39afc58ad4c356a91e5da3f52f26d6",
+      "throttled": 0
+    },
+    {
+      "question": "stock-price",
+      "status": "failed",
+      "answer": null,
+      "checks": {
+        "status": false,
+        "web source": false,
+        "tools": false
+      },
+      "input_tokens": 860,
+      "output_tokens": 429,
+      "cost": 0.00015027,
+      "seconds": 3.5,
+      "tool_calls": [],
+      "corrections": 0,
+      "warnings": [
+        "Planning failed: the model's plan is not valid: 1 validation error for Plan"
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/a3c1afc20d2a8b2b7d1cde808c3593dc",
+      "throttled": 0
+    },
+    {
+      "question": "risks-and-rnd",
+      "status": "failed",
+      "answer": null,
+      "checks": {
+        "status": false,
+        "figures": false,
+        "sections": false,
+        "tools": false
+      },
+      "input_tokens": 883,
+      "output_tokens": 1074,
+      "cost": 0.0003,
+      "seconds": 9.1,
+      "tool_calls": [],
+      "corrections": 0,
+      "warnings": [
+        "Planning failed: the model's plan is not valid: 1 validation error for Plan"
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/2f07d3fb6c28468bdc6c49be4b5b9935",
+      "throttled": 0
+    },
+    {
+      "question": "gross-margin-vs-microsoft",
+      "status": "failed",
+      "answer": null,
+      "checks": {
+        "status": false,
+        "figures": false,
+        "sections": false,
+        "web source": false,
+        "tools": false
+      },
+      "input_tokens": 883,
+      "output_tokens": 1067,
+      "cost": 0.00029839,
+      "seconds": 8.3,
+      "tool_calls": [],
+      "corrections": 0,
+      "warnings": [
+        "Planning failed: the model's plan is not valid: 1 validation error for Plan"
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/2e353e2f5542ef303bc11e23d9c94938",
+      "throttled": 0
+    },
+    {
+      "question": "net-sales",
+      "status": "failed",
+      "answer": null,
+      "checks": {
+        "status": false,
+        "figures": false,
+        "tools": false
+      },
+      "input_tokens": 867,
+      "output_tokens": 347,
+      "cost": 0.00013183,
+      "seconds": 2.9,
+      "tool_calls": [],
+      "corrections": 0,
+      "warnings": [
+        "Planning failed: the model's plan is not valid: 1 validation error for Plan"
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/942efb94ff82b3d4ac588a1f04423ac1",
+      "throttled": 0
+    },
+    {
+      "question": "diluted-eps",
+      "status": "failed",
+      "answer": null,
+      "checks": {
+        "status": false,
+        "figures": false,
+        "tools": false
+      },
+      "input_tokens": 880,
+      "output_tokens": 1836,
+      "cost": 0.00047508000000000007,
+      "seconds": 13.2,
+      "tool_calls": [],
+      "corrections": 0,
+      "warnings": [
+        "Planning failed: the model's plan is not valid: 1 validation error for Plan"
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/11425d91a69c72f2b4f44790bd76e054",
+      "throttled": 0
+    },
+    {
+      "question": "services-growth",
+      "status": "failed",
+      "answer": null,
+      "checks": {
+        "status": false,
+        "figures": false,
+        "tools": false
+      },
+      "input_tokens": 878,
+      "output_tokens": 966,
+      "cost": 0.00027486000000000003,
+      "seconds": 7.4,
+      "tool_calls": [],
+      "corrections": 0,
+      "warnings": [
+        "Planning failed: the model's plan is not valid: 1 validation error for Plan"
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/75e790e48042dcc3d88acde1a3c84035",
+      "throttled": 0
+    },
+    {
+      "question": "greater-china",
+      "status": "failed",
+      "answer": null,
+      "checks": {
+        "status": false,
+        "figures": false,
+        "tools": false
+      },
+      "input_tokens": 878,
+      "output_tokens": 1301,
+      "cost": 0.00035191000000000004,
+      "seconds": 9.9,
+      "tool_calls": [],
+      "corrections": 0,
+      "warnings": [
+        "Planning failed: the model's plan is not valid: 1 validation error for Plan"
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/b3bb50baf11971f4752628e7142197bc",
+      "throttled": 0
+    },
+    {
+      "question": "employees",
+      "status": "failed",
+      "answer": null,
+      "checks": {
+        "status": false,
+        "figures": false,
+        "sections": false,
+        "tools": false
+      },
+      "input_tokens": 872,
+      "output_tokens": 752,
+      "cost": 0.00022528,
+      "seconds": 6.4,
+      "tool_calls": [],
+      "corrections": 0,
+      "warnings": [
+        "Planning failed: the model's plan is not valid: 1 validation error for Plan"
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/b8cdea0d1bad6de1cd5b6482e0fa4386",
+      "throttled": 0
+    },
+    {
+      "question": "not-in-the-filing",
+      "status": "failed",
+      "answer": null,
+      "checks": {
+        "status": false,
+        "tools": false,
+        "not found": false
+      },
+      "input_tokens": 869,
+      "output_tokens": 773,
+      "cost": 0.00022993000000000002,
+      "seconds": 6.9,
+      "tool_calls": [],
+      "corrections": 0,
+      "warnings": [
+        "Planning failed: the model's plan is not valid: 1 validation error for Plan"
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/e06bc52ce1baab6864cc590bedfdd307",
+      "throttled": 0
+    },
+    {
+      "question": "stock-price",
+      "status": "failed",
+      "answer": null,
+      "checks": {
+        "status": false,
+        "web source": false,
+        "tools": false
+      },
+      "input_tokens": 860,
+      "output_tokens": 278,
+      "cost": 0.00011554000000000001,
+      "seconds": 2.5,
+      "tool_calls": [],
+      "corrections": 0,
+      "warnings": [
+        "Planning failed: the model's plan is not valid: 1 validation error for Plan"
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/07e78fb16ac804a127ac0f91c5880cb5",
+      "throttled": 0
+    }
+  ]
+}
