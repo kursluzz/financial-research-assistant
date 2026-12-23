@@ -9,7 +9,7 @@ the [ADRs](adr/README.md) and only linked here.
 | [M1. Parsing the 10-K](#m1-parsing-the-10-k) | completed |
 | [Provider spike](#provider-spike) | completed |
 | [M2. Retrieval](#m2-retrieval) | completed |
-| [M3. Agent](#m3-agent) | in review |
+| [M3. Agent](#m3-agent) | completed |
 | [M4. Evaluation and operations](#m4-evaluation-and-operations) | partly done: tracing |
 | [M5. Documentation](#m5-documentation) | completed |
 
@@ -92,14 +92,13 @@ the [ADRs](adr/README.md) and only linked here.
 
 - **Goal:** measure answer quality and make runs observable and reproducible.
 - **Scope:** evaluations of answers, citations and tool use on the example questions and further
-  cases, with planning on and off; tracing (optional); a container image next to the Compose
-  database.
+  cases, with planning on and off; tracing (optional).
 - **Accepted when:** the evaluations run from one command and report their results; CI stays
   free of model calls.
 - **Done:** tracing in Langfuse, optional, one trace per question with the graph's steps, token
   cost and status ([architecture](architecture.md#logging-and-tracing)); logging with
   `--verbose`.
-- **Not done:** answer evaluations and the container image. The example outputs
+- **Not done:** answer evaluations. The example outputs
   ([examples](examples/README.md)) and the end-to-end tests with a scripted model cover the two
   example questions in the meantime.
 - **Depends on:** M3.
