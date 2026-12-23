@@ -10,7 +10,7 @@ the [ADRs](adr/README.md) and only linked here.
 | [Provider spike](#provider-spike) | completed |
 | [M2. Retrieval](#m2-retrieval) | completed |
 | [M3. Agent](#m3-agent) | completed |
-| [M4. Evaluation and operations](#m4-evaluation-and-operations) | partly done: tracing, answer evaluation per model |
+| [M4. Evaluation and operations](#m4-evaluation-and-operations) | completed; a model-graded check of answers is not done |
 | [M5. Documentation](#m5-documentation) | completed |
 
 ## M0. Scaffold
