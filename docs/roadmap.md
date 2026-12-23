@@ -104,10 +104,13 @@ the [ADRs](adr/README.md) and only linked here.
   planning on and, for eight of them, off ([model comparison](research/model-eval.md)); the
   default models come from it ([ADR 0010](adr/0010-default-models-from-the-answer-evaluation.md)).
 - **Done:** the golden set (the two example questions with the facts an answer must have,
-  `make golden`) and a regression set of 19 more questions, run on the four leading models
+  `make golden`) and a regression set of 25 more questions, run on the four leading models
   ([answer evaluation](research/answer-eval.md)). It found two defects in the agent, fixed: Claude
   5 models refused calls after the tool budget, and the citation check refused a percentage
   written from a ratio.
+- **Done:** a scope check before the agent: off-topic questions and prompt injections are
+  declined without tools, greetings answered without a plan, and no investment recommendation is
+  given ([ADR 0011](adr/0011-scope-check-before-the-agent.md)); six evaluation questions check it.
 - **Cost, before and after:** on Claude Sonnet 4.6, the first default, an answer cost about
   $0.09 on average and the second example question $0.45 on Bedrock and $0.97 on the Anthropic
   API (more correction rounds). The model comparison moved the defaults to Claude Haiku 5.5
