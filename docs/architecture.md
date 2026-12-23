@@ -51,7 +51,7 @@ flowchart TD
     guard -.->|greeting, or planning off| agent
     guard -->|out of scope| decline
     decline --> finalize
-    plan -->|plan| agent
+    plan --> agent
     plan -->|error| finalize
     agent -->|tool calls, within budget| tools
     tools --> agent
