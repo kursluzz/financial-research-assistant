@@ -17,8 +17,11 @@ from fin_assist.indexing import index_filing
 
 FILING = Path(__file__).parents[1] / "fixtures" / "aapl-20260926.htm"
 QUESTIONS = Path(__file__).parent / "retrieval_questions.toml"
-# Provisional: the bar is set once the question set and its targets are reviewed.
-MIN_RECALL_AT_8 = 0.85
+# Hybrid search finds 26 of 27 targets (0.96); two more misses fail the test.
+MIN_RECALL_AT_8 = 0.90
+# Example targets that search alone does not reach; the agent finds them with a second search
+# (docs/research/retrieval-eval.md, Decisions). A fix shows up here as well as a new miss.
+KNOWN_MISSES = ["margin-pressure: MD&A explanation of the Products gross margin"]
 
 
 def embedder(query_instruction: bool) -> FastEmbedder:
@@ -42,15 +45,17 @@ def hybrid(database_url: str) -> Iterator[list[Outcome]]:
         yield run(connection, embedders, load_questions(QUESTIONS), [config])[config.name]
 
 
-def test_every_target_of_the_example_queries_is_in_the_top_8(hybrid: list[Outcome]) -> None:
+def test_the_targets_of_the_example_queries_are_in_the_top_8_but_the_known_miss(
+    hybrid: list[Outcome],
+) -> None:
     missed = [
-        f"{o.question.id}: {t.name} (rank {rank})"
+        f"{o.question.id}: {t.name}"
         for o in hybrid
         if o.question.example is not None
         for t, rank in zip(o.question.targets, o.ranks, strict=True)
         if rank is None or rank > TOP_K
     ]
-    assert not missed
+    assert missed == KNOWN_MISSES
 
 
 def test_recall_at_8(hybrid: list[Outcome]) -> None:

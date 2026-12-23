@@ -175,6 +175,28 @@ def test_statement_chunk_keeps_the_title_and_the_units_line(filing: Filing) -> N
     assert chunk.text.splitlines()[:2] == [STATEMENTS[32][0], STATEMENTS[32][1]]
 
 
+def test_a_table_is_titled_by_its_own_lead_in_not_by_the_table_before(filing: Filing) -> None:
+    # The tax note: the provision table, then the reconciliations for 2026 and for 2025 and
+    # 2024, each with a long lead-in of its own ("... is as follows (dollars in millions):").
+    titles = [t.title or "" for t in filing.tables]
+    assert sum(t.startswith("The provision for income taxes for 2026") for t in titles) == 1
+    reconciliations = [t for t in titles if t.startswith("A reconciliation of the provision")]
+    assert len(reconciliations) == 2
+    assert all(t.endswith("as follows (dollars in millions):") for t in reconciliations)
+
+
+def test_tables_with_no_text_between_them_share_the_lead_in_above_the_first(
+    filing: Filing,
+) -> None:
+    segments = [
+        t
+        for t in filing.tables
+        if t.title == "The following tables show information by reportable segment for 2026, "
+        "2025 and 2024 (in millions):"
+    ]
+    assert len(segments) == 3  # one table per year
+
+
 def test_mdna_operating_expense_table_has_values_from_its_heading(filing: Filing) -> None:
     row = next(
         row
@@ -201,6 +223,20 @@ def test_risk_chunks_carry_the_full_section_path(filing: Filing) -> None:
     for c in filing.chunks:
         if c.risk_index is not None:
             assert c.section_path[-1] == risk_titles[c.risk_index]
+
+
+def test_the_auditor_s_reports_are_their_own_part_of_item_8_not_part_of_a_note(
+    filing: Filing,
+) -> None:
+    report = "Report of Independent Registered Public Accounting Firm"
+    chunks = [c for c in filing.chunks if report in c.section_path]
+    assert len(chunks) >= 2  # the report on the statements and the one on internal control
+    for chunk in chunks:
+        assert chunk.section_path[:3] == (
+            "Part II",
+            "Item 8. Financial Statements and Supplementary Data",
+            report,
+        )
 
 
 def test_footers_stay_out_of_the_chunks(filing: Filing) -> None:

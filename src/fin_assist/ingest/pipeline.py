@@ -9,6 +9,7 @@ import hashlib
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 from fin_assist.ingest.chunking import WORDS, ChunkInput, SizeLimit, build_chunks
@@ -40,6 +41,10 @@ RISK_SECTION = "part_i_item_1a"
 FINANCIAL_STATEMENTS = "part_ii_item_8"
 _SUBHEADING_WORDS = 12
 _TITLE_WORDS = 25
+_SENTENCE_END_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
+# The auditor's report follows the last Note in Item 8; its heading is the standard one of the
+# PCAOB form, and it starts a new top-level part rather than a subsection of that Note.
+_AUDITOR_REPORT_RE = re.compile(r"Report of Independent Registered Public Accounting Firm$", re.I)
 # A line that only states the table's units, such as "(In millions, except per-share amounts)".
 # It is the table's units note, not its title.
 _UNITS_NOTE_RE = re.compile(
@@ -187,6 +192,28 @@ def _risks(
     ]
 
 
+def _text_blocks(candidates: Sequence[Block], section_id: str | None) -> list[Block]:
+    """The blocks of text in a section that can introduce a table."""
+    return [
+        b
+        for b in candidates
+        if b.section_id == section_id
+        and b.kind != "table"
+        and b.role in ("body", "subheading")
+        and normalise(b.text)
+    ]
+
+
+def _caption(line: str) -> str:
+    """The part of a line that can title a table: for a paragraph that ends by introducing the
+    table ("... are as follows (in millions):"), its last sentence; a units note gives none."""
+    if _UNITS_NOTE_RE.match(line):
+        return ""
+    if line.endswith(":"):
+        return _SENTENCE_END_RE.split(line)[-1]
+    return line
+
+
 def _tables(raw: RawFiling, blocks: Sequence[Block]) -> list[Table]:
     facts = {fact.id: fact for fact in raw.facts}
     tables: list[Table] = []
@@ -194,23 +221,19 @@ def _tables(raw: RawFiling, blocks: Sequence[Block]) -> list[Table]:
         source = next(b for b in raw.blocks if b.walk_index == block.walk_index)
         if source.table is None:
             continue
-        before = [
-            b
-            for b in blocks[max(0, position - 6) : position]
-            if b.section_id == block.section_id
-            and b.kind != "table"
-            and b.role in ("body", "subheading")
-            and normalise(b.text)
-        ]
+        window = blocks[max(0, position - 6) : position]
+        text_of = partial(_text_blocks, section_id=block.section_id)
+        # Text between an earlier table and this one introduces this table, and what is above
+        # the earlier table belongs to that one. Tables with no text between them (one table
+        # split by years, a table continued on the next page) share the text above the first.
+        last_table = max((n for n, b in enumerate(window) if b.kind == "table"), default=-1)
+        before = text_of(window[last_table + 1 :]) or text_of(window)
         lines = [normalise(b.text) for b in reversed(before)]
         units_note = next((line for line in lines if _UNITS_NOTE_RE.match(line)), None)
-        title = next(
-            (
-                line
-                for line in lines
-                if len(line.split()) <= _TITLE_WORDS and not _UNITS_NOTE_RE.match(line)
-            ),
-            None,
+        captions = [caption for caption in (_caption(line) for line in lines) if caption]
+        # A short line (a heading, a one-line lead-in) first; else a longer lead-in.
+        title = next((c for c in captions if len(c.split()) <= _TITLE_WORDS), None) or next(
+            (c for c in captions if c.endswith(":")), None
         )
         header_text = " ".join(c.text for row in source.table.header_rows for c in row)
         context = " ".join([*(normalise(b.text) for b in before[-3:]), header_text])
@@ -258,8 +281,10 @@ def _chunk_inputs(
             continue
         if block.role == "subheading" and risk is None:
             text = normalise(block.text)
-            if find_note_heading(text) is not None or (
-                block.section_id != RISK_SECTION and level1 is None
+            if (
+                find_note_heading(text) is not None
+                or _AUDITOR_REPORT_RE.match(text)
+                or (block.section_id != RISK_SECTION and level1 is None)
             ):
                 level1, level2 = text, None
             else:

@@ -1,6 +1,6 @@
 # 0008. Local embeddings with fastembed
 
-Status: Proposed (the query instruction is provisional)
+Status: Accepted
 
 ## Context
 
@@ -26,8 +26,7 @@ network call per question and a cost. The chunks are English, short (median 109 
   matches them exactly (ADR 0009).
 - Questions and passages are embedded by separate calls (`query_embed`, `passage_embed`). The
   query instruction that BGE models document ("Represent this sentence for searching relevant
-  passages: ") is a setting, `EMBEDDING_QUERY_INSTRUCTION`, on by default until the evaluation
-  decides it.
+  passages: ") is a setting, `EMBEDDING_QUERY_INSTRUCTION`, on by default.
 
 ## Consequences
 
@@ -35,11 +34,12 @@ network call per question and a cost. The chunks are English, short (median 109 
   first download nothing goes over the network.
 - The small model is weaker than large hosted ones. The retrieval evaluation
   ([results](../research/retrieval-eval.md)) measures whether that matters here: on its questions
-  vector search alone reaches recall@8 of 0.85, and hybrid search 0.96.
+  vector search alone reaches recall@8 of 0.89, and hybrid search 0.96.
 - The token counter is the tokenizer fastembed loads, reached through an attribute that is not
   public API. A test on the real model checks the counts; a fastembed upgrade can break it.
-- The query instruction made no measurable difference (hybrid MRR 0.83 with it, 0.85 without;
-  the same recall). It stays a setting until the question set is reviewed.
+- The query instruction makes no difference to hybrid search (the same recall and MRR, 0.88)
+  and finds one more target with vectors alone (recall@8 0.89 against 0.85). It stays on, as
+  the model's documentation recommends, and stays a setting.
 
 ## Alternatives
 

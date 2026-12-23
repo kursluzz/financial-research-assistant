@@ -1,6 +1,6 @@
 # 0009. Hybrid retrieval with rank fusion and one level of cross-references
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 
@@ -32,8 +32,8 @@ the explanation is in the note.
 
 ## Consequences
 
-- On the evaluation questions, fusion beats either list alone: recall@8 is 0.96 against 0.85 for
-  each list, MRR 0.83 against 0.54 (full text) and 0.71 (vectors).
+- On the evaluation questions, fusion beats either list alone: recall@8 is 0.96 against 0.93
+  (full text) and 0.89 (vectors), MRR 0.88 against 0.58 and 0.72.
 - `fin-assist search` prints each hit with both ranks, its pages and its `via`, which makes
   ranking problems visible without a debugger.
 - Expansion changed no metric on the current questions: the chunks it adds were already in the
@@ -44,7 +44,7 @@ the explanation is in the note.
 
 ## Alternatives
 
-- **Vector search only**: misses exact figures and names; recall@8 0.85 on the evaluation.
+- **Vector search only**: misses exact figures and names; recall@8 0.89 on the evaluation.
 - **Weighted score sum**: needs normalised scores and a tuned weight; RRF has one robust
   constant.
 - **A reranker model**: another model to download and run per question; worth measuring if the
