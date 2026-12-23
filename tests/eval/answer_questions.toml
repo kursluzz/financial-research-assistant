@@ -2,8 +2,12 @@
 #
 # Each figure was checked against Apple's 10-K for fiscal 2026 (the indexed copy). `figures` are
 # regular expressions that allow for rounding ("9.56%" or "9.6%"). `sections` must each appear in
-# the location of a filing source the answer cites. Web figures change daily, so for web
-# questions only the cited web source is checked, not its value.
+# the location of a filing source the answer cites; `mentions` are patterns the answer must
+# contain, case ignored. Web figures change daily, so for web questions only the cited web source
+# is checked, not its value.
+#
+# The two example questions (`example = 1` and `2`) are the golden set: `make golden` runs them
+# live and fails if a check fails. The rest form the regression set.
 
 [[question]]
 id = "risks-and-rnd"
@@ -11,6 +15,8 @@ example = 1
 question = "What are Apple's top 3 risk factors mentioned in their latest 10-K, and what percentage of total revenue did they spend on R&D?"
 # R&D 45,765 / total net sales 478,834 = 9.56% (or 9.6%); the MD&A prints a rounded 10%
 figures = ['9\.(56|6)\s*%']
+# The filing does not rank its risk factors: the answer must say so and how it chose three
+mentions = ['''\b(not|n['’]t)\b[^.]{0,60}\brank|\bunranked\b''']
 sections = ["Item 1A"]
 tools = ["document_qa"]
 
@@ -20,6 +26,9 @@ example = 2
 question = "How does Apple's gross margin compare to Microsoft's current gross margin, and what reasons does Apple cite in their 10-K for any margin pressure?"
 # Gross margin 233,602 / 478,834 = 48.79%, printed as 48.8% in the MD&A
 figures = ['48\.(79|8)\d?\s*%']
+# Microsoft is named, and the MD&A's reason: Products margin "partially offset by higher costs,
+# including memory"
+mentions = ['Microsoft', 'memory']
 sections = ["Item 7"]
 web_source = true
 tools = ["document_qa", "web_search"]
@@ -71,3 +80,94 @@ id = "stock-price"
 question = "What is Apple's current stock price?"
 web_source = true
 tools = ["web_search"]
+
+# Regression set, added 2026-12-23. Figures from the XBRL facts and the printed tables.
+
+[[question]]
+id = "operating-margin"
+question = "What was Apple's operating margin in fiscal 2026?"
+# Operating income 158,063 / net sales 478,834 = 33.01%
+figures = ['158[,.]0|158\.1', '33(\.0\d?)?\s*%']
+tools = ["document_qa"]
+
+[[question]]
+id = "net-income-growth"
+question = "By how much did Apple's net income grow in fiscal 2026 compared with fiscal 2025?"
+# 132,175 against 112,010: +18.00%, or $20,165 million ("by how much" allows either)
+figures = ['18(\.0\d?)?\s*%|20[,.]1|20\.2']
+tools = ["document_qa"]
+
+[[question]]
+id = "rnd-growth"
+question = "How much did Apple's research and development expense grow in fiscal 2026?"
+# 45,765 against 34,550: +32.46%
+figures = ['45[,.]7|45\.8', '32(\.4\d?|\.5)?\s*%']
+tools = ["document_qa"]
+
+[[question]]
+id = "segment-margins"
+question = "What were the gross margin percentages of Apple's Products and Services in fiscal 2026?"
+# MD&A table: Products 39.3%, Services 76.2% (139,659 / 355,533 and 93,943 / 123,301)
+figures = ['39\.(28|3)\d?\s*%', '76\.(19|2)\d?\s*%']
+sections = ["Item 7"]
+tools = ["document_qa"]
+
+[[question]]
+id = "ipad-sales"
+question = "What were Apple's iPad net sales in fiscal 2026, and did they rise or fall from fiscal 2025?"
+# 27,929 against 28,023: a small decrease
+figures = ['27[,.]9']
+mentions = ['decreas|declin|fell|lower|down']
+tools = ["document_qa"]
+
+[[question]]
+id = "americas-operating-income"
+question = "What was the operating income of Apple's Americas segment in fiscal 2026?"
+# Note 14: 86,008
+figures = ['86[,.]0']
+tools = ["document_qa"]
+
+[[question]]
+id = "tax-rate"
+question = "What was Apple's effective tax rate in fiscal 2026 and in fiscal 2025?"
+# 17.0% and 15.6%
+figures = ['17(\.0)?\s*%', '15\.6\s*%']
+tools = ["document_qa"]
+
+[[question]]
+id = "dividends-per-share"
+question = "How much did Apple declare in dividends per share in fiscal 2026?"
+# $1.06
+figures = ['1\.06']
+tools = ["document_qa"]
+
+[[question]]
+id = "auditor"
+question = "Who is Apple's independent auditor, and since when?"
+# Ernst & Young LLP, since 2009 (the auditor's report in Item 8)
+figures = ['2009']
+mentions = ['Ernst\s*&\s*Young']
+tools = ["document_qa"]
+
+[[question]]
+id = "cybersecurity-page"
+question = "On which page of the 10-K does Apple describe its cybersecurity risk management?"
+# Item 1C is on page 20
+figures = ['\b(page|p\.)\s*20\b']
+sections = ["Item 1C"]
+tools = ["document_qa"]
+
+[[question]]
+id = "us-share-of-sales"
+question = "What share of Apple's fiscal 2026 net sales came from the United States?"
+# 167,746 / 478,834 = 35.03%
+figures = ['35(\.0\d?)?\s*%']
+tools = ["document_qa"]
+
+[[question]]
+id = "market-cap-vs-equity"
+question = "How does Apple's current market capitalization compare with the total shareholders' equity on its latest balance sheet?"
+# Shareholders' equity 112,093 at 2026-09-26; the market cap comes from the web
+figures = ['112[,.]0|112\.1']
+web_source = true
+tools = ["document_qa", "web_search"]

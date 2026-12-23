@@ -1,0 +1,977 @@
+{
+  "candidate": {
+    "name": "minimax-m2.1",
+    "label": "MiniMax M2.1",
+    "provider": "bedrock",
+    "model": "minimax.minimax-m2.1",
+    "input_price": 0.3,
+    "output_price": 1.2,
+    "temperature": null,
+    "planning": null,
+    "baseline": false,
+    "notes": ""
+  },
+  "date": "2026-12-23",
+  "runs": [
+    {
+      "question": "risks-and-rnd",
+      "status": "answered",
+      "answer": "\n\n## Apple's Top 3 Risk Factors and R&D Spending\n\n**Top 3 Risk Factors:** Apple's 2026 Form 10-K does not rank risk factors by importance, but presents them in a sequential order under category headings. Based on their position in the filing, the first three risk factors are:\n\n1. **Global Economic Conditions** (Risk Factor 1): The company has international operations with sales outside the U.S. representing a majority of total net sales, and its global supply chain is largely outside the U.S. Adverse macroeconomic conditions—including slow growth, recession, inflation, higher interest rates, and currency fluctuations—can materially adversely affect demand for Apple's products and services, as well as impact its suppliers, developers, and partners [S6].\n\n2. **Managing Product and Technology Transitions** (Risk Factor 5): Due to the highly volatile and competitive markets in which Apple competes, the company must continually introduce new products, services, and technologies. Success depends on factors including timely development, market acceptance, effective integration of third-party services, accurate demand prediction, and managing manufacturing and inventory. Quality issues or defects can adversely affect new product success, and emerging technologies like AI agents create privacy concerns that could erode customer trust [S8].\n\n3. **Cybersecurity Incidents and Data Security** (Risk Factor 16): The rapid advancement of AI technologies significantly increases cybersecurity risks, including highly targeted phishing campaigns, automated vulnerability exploitation, and deepfake content. Apple is at greater risk due to its high profile and the value of confidential information it handles. The company faces risks from hacking, ransomware, employee error, and other security breaches [S5].\n\n**R&D Spending:** Apple spent **$45.8 billion** on research and development in fiscal 2026, representing **9.56%** of its total net sales of $478.8 billion [C1].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "mentions": true,
+        "sections": true,
+        "tools": true
+      },
+      "input_tokens": 26512,
+      "output_tokens": 1435,
+      "cost": 0.009675599999999998,
+      "seconds": 13.3,
+      "tool_calls": [
+        "document_qa",
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/8f21e16a903f1eeba26a04dba17d8507",
+      "throttled": 0
+    },
+    {
+      "question": "gross-margin-vs-microsoft",
+      "status": "answered",
+      "answer": "\n\n**Apple's gross margin is 18.9 percentage points lower than Microsoft's current gross margin.** Apple's fiscal 2026 gross margin was 48.8% [S23], while Microsoft's current gross margin stands at 67.7% [S37], resulting in a difference of 18.9 percentage points [C2].\n\n**Apple cites multiple factors for margin pressure in their 10-K:**\n\n1. **Industry-wide supply constraints and rising costs** for key components such as advanced semiconductors, memory, and storage [S4]\n\n2. **Product pricing pressures** and competitive dynamics [S4]\n\n3. **Higher costs** including memory components, which partially offset improvements from product mix and tariff refunds [S26]\n\n4. **Macroeconomic conditions** including inflation, interest rates, component pricing, supply constraints, and currency fluctuations [S31]\n\n5. **Foreign exchange rate fluctuations** that can adversely affect gross margins on products in foreign countries and those with foreign-supplied components [S30]\n\n6. **Shift in product and service mix**, including new products or services with lower profit margins [S4]\n\n7. **Tariffs and trade restrictions** with their overall magnitude and duration [S4]\n\n8. **Investments in new business strategies**, including artificial intelligence technologies [S4]\n\nApple states that gross margins \"will be subject to volatility and downward pressure\" due to these factors [S9], and the company generates significant revenue from a single product category, making it particularly vulnerable to demand shifts and margin pressures [S4].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "mentions": true,
+        "sections": true,
+        "web source": true,
+        "tools": true
+      },
+      "input_tokens": 24319,
+      "output_tokens": 1318,
+      "cost": 0.0088773,
+      "seconds": 11.7,
+      "tool_calls": [
+        "document_qa",
+        "document_qa",
+        "web_search",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/58b9f230dfe0877906038e86bfc61733",
+      "throttled": 0
+    },
+    {
+      "question": "net-sales",
+      "status": "answered",
+      "answer": "\n\nApple's total net sales in fiscal 2026 were $478.8 billion [S13].\n\nThis figure is reported in the consolidated statements of operations for the year ended September 26, 2026, and is confirmed across multiple tables in the filing, including the segment information and geographic data tables [S19][S20].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 11176,
+      "output_tokens": 573,
+      "cost": 0.0040403999999999995,
+      "seconds": 12.0,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/e11e86a7992c14240f81fd5d05fbe10c",
+      "throttled": 0
+    },
+    {
+      "question": "diluted-eps",
+      "status": "answered",
+      "answer": "\n\nApple's diluted earnings per share was **$8.98** in fiscal 2026 and **$7.46** in fiscal 2025 [S13][S43].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 8669,
+      "output_tokens": 554,
+      "cost": 0.0032655,
+      "seconds": 10.5,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/9942eafc4a79bbcaf628ad1cf0726f0a",
+      "throttled": 0
+    },
+    {
+      "question": "services-growth",
+      "status": "answered",
+      "answer": "\n\nApple's Services net sales grew by 12.96% in fiscal 2026 compared with fiscal 2025 [C3].\n\nThe growth was driven by an increase from $109.2 billion in fiscal 2025 to $123.3 billion in fiscal 2026 [S13].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 17037,
+      "output_tokens": 669,
+      "cost": 0.0059139,
+      "seconds": 9.9,
+      "tool_calls": [
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/c786a5e038b37649cb11198151d5d729",
+      "throttled": 0
+    },
+    {
+      "question": "greater-china",
+      "status": "answered",
+      "answer": "\n\nApple's net sales in Greater China increased by $18.0 billion, or 28%, from $64.4 billion in fiscal 2025 to $82.4 billion in fiscal 2026 [C4][C5]. The increase was primarily driven by higher net sales of iPhone and Mac, and the strength in the renminbi relative to the U.S. dollar had a favorable year-over-year impact on Greater China net sales during 2026 [S51].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 22329,
+      "output_tokens": 1039,
+      "cost": 0.0079455,
+      "seconds": 11.9,
+      "tool_calls": [
+        "document_qa",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/0ee740e536e24358d1442d080c63c52a",
+      "throttled": 0
+    },
+    {
+      "question": "employees",
+      "status": "answered",
+      "answer": "\n\nApple had approximately 167,000 full-time equivalent employees as of September 26, 2026, the end of fiscal 2026 [S55].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "sections": true,
+        "tools": true
+      },
+      "input_tokens": 13223,
+      "output_tokens": 616,
+      "cost": 0.0047060999999999995,
+      "seconds": 7.0,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/b8371b95344f63185c336dd2a7b63016",
+      "throttled": 0
+    },
+    {
+      "question": "not-in-the-filing",
+      "status": "answered",
+      "answer": "\n\nApple's fiscal 2026 Form 10-K does not report any revenue for Antarctica. The filing shows that Apple organizes its geographic segments into five reportable regions: Americas (which includes both North and South America), Europe (which includes European countries, India, the Middle East and Africa), Greater China, Japan, and Rest of Asia Pacific (which includes Australia, New Zealand and other Asian countries not in the other segments) [S21][S62]. Antarctica is not mentioned anywhere in the filing as a separate geographic region, and there is no revenue attributed to it in any of the segment reporting tables [S20][S22][S65].",
+      "checks": {
+        "status": true,
+        "tools": true,
+        "not found": true
+      },
+      "input_tokens": 20304,
+      "output_tokens": 825,
+      "cost": 0.0070812,
+      "seconds": 9.7,
+      "tool_calls": [
+        "document_qa",
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/f49b9693c1c186a1177f571b93f76b80",
+      "throttled": 0
+    },
+    {
+      "question": "stock-price",
+      "status": "answered",
+      "answer": "\n\nApple's stock (AAPL) closed at **$341.54** on December 22, 2026, down 0.1% for the day [S68]. This is the most recent closing price available from the search results.",
+      "checks": {
+        "status": true,
+        "web source": true,
+        "tools": true
+      },
+      "input_tokens": 7829,
+      "output_tokens": 628,
+      "cost": 0.0031022999999999997,
+      "seconds": 6.0,
+      "tool_calls": [
+        "web_search"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/d11171f80136d9f88faaf04174c9fae5",
+      "throttled": 0
+    },
+    {
+      "question": "operating-margin",
+      "status": "answered",
+      "answer": "\n\nApple's operating margin in fiscal 2026 was 33.01% [C6].\n\nThis was calculated by dividing operating income of $158.1 billion by total net sales of $478.8 billion [S13].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 15536,
+      "output_tokens": 619,
+      "cost": 0.005403600000000001,
+      "seconds": 7.2,
+      "tool_calls": [
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/637e95a68ae31cb8c070b0338396dbb2",
+      "throttled": 0
+    },
+    {
+      "question": "net-income-growth",
+      "status": "answered",
+      "answer": "\n\nApple's net income grew by $20.2 billion, or 18.0%, from fiscal 2025 to fiscal 2026 [C7][C8].\n\n- Fiscal 2026 net income: $132,175 million [S13]\n- Fiscal 2025 net income: $112,010 million [S13]\n- Growth: $20,165 million ($20.2 billion) [C7]",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 44198,
+      "output_tokens": 2041,
+      "cost": 0.0157086,
+      "seconds": 19.6,
+      "tool_calls": [
+        "document_qa",
+        "calculate",
+        "calculate",
+        "calculate",
+        "calculate",
+        "calculate",
+        "calculate",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/708df193fcc1079683df121f40c2a5c1",
+      "throttled": 0
+    },
+    {
+      "question": "rnd-growth",
+      "status": "answered",
+      "answer": "\n\nApple's research and development expense grew by $11.2 billion, or 32.5%, in fiscal 2026 compared to fiscal 2025 [S13][C9][C10].\n\nThe expense increased from $34.6 billion in fiscal 2025 to $45.8 billion in fiscal 2026 [S13].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 15212,
+      "output_tokens": 834,
+      "cost": 0.0055644,
+      "seconds": 11.7,
+      "tool_calls": [
+        "document_qa",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/903dab5f89348596b1254964bc31210e",
+      "throttled": 0
+    },
+    {
+      "question": "segment-margins",
+      "status": "answered",
+      "answer": "\n\nAccording to Apple's fiscal 2026 Form 10-K, the gross margin percentages were:\n\n- **Products:** 39.3% [S23]\n- **Services:** 76.2% [S23]\n\nThese figures are from the gross margin table in the Management's Discussion and Analysis section, which shows that Services maintains a significantly higher gross margin than Products, as has been the case in prior years [S23].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "sections": true,
+        "tools": true
+      },
+      "input_tokens": 23605,
+      "output_tokens": 1829,
+      "cost": 0.0092763,
+      "seconds": 17.8,
+      "tool_calls": [
+        "document_qa",
+        "document_qa"
+      ],
+      "corrections": 1,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/80a378bb38e96c48255b4648544d7562",
+      "throttled": 0
+    },
+    {
+      "question": "ipad-sales",
+      "status": "answered",
+      "answer": "\n\nApple's iPad net sales were $27.9 billion in fiscal 2026, down from $28.0 billion in fiscal 2025 [S16]. This represents a decrease of $94 million, or 0.34% [C11][C12]. The filing notes that iPad net sales during 2026 compared to 2025 were \"relatively flat\" [S85].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "mentions": true,
+        "tools": true
+      },
+      "input_tokens": 27598,
+      "output_tokens": 1189,
+      "cost": 0.009706199999999998,
+      "seconds": 11.5,
+      "tool_calls": [
+        "document_qa",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/c87e246d58958d1f3999735e3c8d40f3",
+      "throttled": 0
+    },
+    {
+      "question": "americas-operating-income",
+      "status": "answered",
+      "answer": "\n\nApple's Americas segment operating income in fiscal 2026 was $86,008 million [S20].\n\nThis information comes from the segment information table in Note 14 of the financial statements, which shows that the Americas segment generated $86,008 million in operating income for the year ended September 26, 2026 [S20].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 10029,
+      "output_tokens": 634,
+      "cost": 0.0037695,
+      "seconds": 5.9,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/68098ee335aff5fbf46f08949fa40398",
+      "throttled": 0
+    },
+    {
+      "question": "tax-rate",
+      "status": "answered",
+      "answer": "\n\nApple's effective tax rate was 17.0% in fiscal 2026 and 15.6% in fiscal 2025 [S90].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 8198,
+      "output_tokens": 498,
+      "cost": 0.003057,
+      "seconds": 6.1,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/89e01e0fc4f0e93263a898e0a1af515e",
+      "throttled": 0
+    },
+    {
+      "question": "dividends-per-share",
+      "status": "answered",
+      "answer": "\n\nApple declared $1.06 per share in dividends for fiscal 2026 [S45].\n\nThis is shown in the Consolidated Statements of Shareholders' Equity, which reports \"Dividends and dividend equivalents declared per share or RSU\" of $1.06 for the year ended September 26, 2026 [S45]. The filing also notes that Apple's quarterly cash dividend was $0.27 per share as of the end of fiscal 2026, following an increase from $0.26 to $0.27 per share beginning in May 2026 [S93].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 7968,
+      "output_tokens": 605,
+      "cost": 0.0031164,
+      "seconds": 6.7,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/27182805af3f993521b279ccdab53976",
+      "throttled": 0
+    },
+    {
+      "question": "auditor",
+      "status": "answered",
+      "answer": "\n\nApple's independent auditor is Ernst & Young LLP, and they have served in that role since 2009 [S97].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "mentions": true,
+        "tools": true
+      },
+      "input_tokens": 7246,
+      "output_tokens": 479,
+      "cost": 0.0027485999999999995,
+      "seconds": 5.2,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/c13d6aa65ed0d823f7e327718f577bf5",
+      "throttled": 0
+    },
+    {
+      "question": "cybersecurity-page",
+      "status": "answered",
+      "answer": "\n\nApple describes its cybersecurity risk management in **Item 1C. Cybersecurity** on **page 20** of its fiscal 2026 Form 10-K [S103].\n\nThe passage details that the Head of Corporate Information Security leads a dedicated Information Security team responsible for developing security policies, employee training, implementing security controls, monitoring security events, and conducting security assessments. It also describes coordination with other teams across the company, engagement with third parties, supplier risk management, incident reporting processes to senior management and the Audit Committee, and integration of cybersecurity risks into the enterprise risk management program [S103].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "sections": true,
+        "tools": true
+      },
+      "input_tokens": 8855,
+      "output_tokens": 522,
+      "cost": 0.0032829,
+      "seconds": 6.5,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/7e310e0b1291a39daf856bda8dcda285",
+      "throttled": 0
+    },
+    {
+      "question": "us-share-of-sales",
+      "status": "answered",
+      "answer": "\n\nApple's fiscal 2026 net sales from the United States were $167.7 billion, representing **35.0%** of total net sales of $478.8 billion [S19][C13].\n\nThe filing breaks down net sales by country, showing U.S. sales of $167,746 million out of total net sales of $478,834 million for fiscal 2026 [S19].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 19144,
+      "output_tokens": 896,
+      "cost": 0.0068184,
+      "seconds": 9.3,
+      "tool_calls": [
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/01c215f966723dfb493355717beb8a5f",
+      "throttled": 0
+    },
+    {
+      "question": "market-cap-vs-equity",
+      "status": "answered",
+      "answer": "\n\nBased on the available information, I can provide a comparison between Apple's current market capitalization and its total shareholders' equity from the latest balance sheet.\n\n**Total Shareholders' Equity (from fiscal 2026 Form 10-K):**\nApple's total shareholders' equity as of September 26, 2026 (end of fiscal 2026) was $112.093 billion [S61].\n\n**Current Market Capitalization (from web sources):**\nMultiple web sources report Apple's current market capitalization as of mid-to-late December 2026:\n- $4.97 trillion (December 21, 2026) [S112]\n- $4.97 trillion (December 22, 2026) [S116]\n- $5.04 trillion (December 14, 2026) [S113]\n- $5.05 trillion (December 3, 2026) [S115]\n\n**Comparison:**\nApple's current market capitalization is approximately 44 times larger than its total shareholders' equity on the latest balance sheet. The market values Apple at around $4.97-5.05 trillion, while the balance sheet shows shareholders' equity of $112.093 billion [S61]. This significant difference between market capitalization and book value is typical for large, profitable technology companies and reflects investor expectations of future growth, brand value, intellectual property, and other intangible assets that are not fully captured on the balance sheet.\n\n**Note:** The calculate function was unable to perform precise ratio calculations due to formatting issues with the web-sourced market cap figures, so the comparison above is based on the available source data.",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "web source": true,
+        "tools": true
+      },
+      "input_tokens": 78096,
+      "output_tokens": 3036,
+      "cost": 0.027072,
+      "seconds": 27.8,
+      "tool_calls": [
+        "document_qa",
+        "web_search",
+        "calculate",
+        "calculate",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/a83c40876c5ad4183c5607be35cd08da",
+      "throttled": 0
+    },
+    {
+      "question": "risks-and-rnd",
+      "status": "answered",
+      "answer": "\n\n**Apple's Top 3 Risk Factors (Fiscal 2026 Form 10-K)**\n\nApple's filing does not rank risk factors, so the following are presented in their order of appearance in Item 1A:\n\n1. **Global Economic Conditions** – The Company's operations depend significantly on global and regional economic conditions, with sales outside the U.S. representing a majority of total net sales. Adverse macroeconomic conditions, including slow growth, recession, inflation, currency fluctuations, and higher interest rates, can materially adversely affect demand for Apple's products and services [S6].\n\n2. **Managing Product Introductions and Transitions** – Due to highly volatile and competitive markets, Apple must continually introduce new products, services and technologies, enhance existing offerings, and successfully manage transitions. The success of new introductions depends on factors including timely development, market acceptance, effective integration of third-party services, accurate demand prediction, and managing manufacturing and inventory levels [S8].\n\n3. **Cybersecurity Incidents** – Apple faces substantial cybersecurity risks, particularly with the rapid advancement of artificial intelligence technologies that increase threats such as targeted phishing campaigns, automated vulnerability exploitation, and deepfake content. The Company is at greater risk due to its high profile and the value of confidential information it handles. Security measures cannot address all eventualities, and attacks could result in significant disruptions [S5].\n\n**R&D Spending as Percentage of Revenue**\n\nApple spent $45.8 billion on research and development in fiscal 2026, representing **9.56%** of total revenue of $478.8 billion [C14].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "mentions": true,
+        "sections": true,
+        "tools": true
+      },
+      "input_tokens": 26556,
+      "output_tokens": 1418,
+      "cost": 0.009668399999999999,
+      "seconds": 12.9,
+      "tool_calls": [
+        "document_qa",
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/5521f8583e7695e6e090fece37cf1c79",
+      "throttled": 0
+    },
+    {
+      "question": "gross-margin-vs-microsoft",
+      "status": "answered",
+      "answer": "\n\n**Apple's gross margin is significantly lower than Microsoft's current gross margin.**\n\nApple's fiscal 2026 gross margin was 48.8% [S23], while Microsoft's current gross margin is 67.66% [S118]. This means Microsoft's gross margin is 18.86 percentage points higher than Apple's [C15].\n\n**Apple's cited reasons for margin pressure:**\n\nApple's 10-K identifies numerous factors that create volatility and downward pressure on gross margins [S4]:\n\n- **Component costs and supply constraints**: Industry-wide supply constraints and rising costs for key components such as advanced semiconductors, memory and storage [S4]\n- **Product pricing pressures**: Competitive pricing pressures and pricing actions taken in response [S4]\n- **Increased competition**: Competitive pressures affecting pricing power [S4]\n- **Manufacturing costs**: Potential increases in the cost of outside manufacturing services [S4]\n- **Macroeconomic factors**: Inflation and other macroeconomic pressures, including interest rates, component pricing, supply constraints and currency fluctuations [S31]\n- **Tariffs and trade restrictions**: New or increased tariffs and other trade restrictions, their overall magnitude and duration, and retaliatory actions [S4]\n- **Product mix shifts**: Changes in the mix of products and services, or geographic, currency or channel mix [S4]\n- **New products with lower margins**: Introduction of new products or services, including those with lower profit margins [S4]\n- **Foreign exchange fluctuations**: Weakening of foreign currencies relative to the U.S. dollar adversely affects the U.S. dollar value of gross margins earned on foreign currency-denominated sales [S30]\n\nApple specifically noted in their MD&A that they are experiencing supply constraints and rising costs driven by industry-wide supply-demand imbalances for key components, including advanced semiconductors, memory and storage, and expect these trends to intensify for memory and storage components [S31].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "mentions": true,
+        "sections": true,
+        "web source": true,
+        "tools": true
+      },
+      "input_tokens": 33801,
+      "output_tokens": 1622,
+      "cost": 0.012086699999999999,
+      "seconds": 16.8,
+      "tool_calls": [
+        "document_qa",
+        "web_search",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/52a423eedc2970cdd8c4e39fb13bf16c",
+      "throttled": 0
+    },
+    {
+      "question": "net-sales",
+      "status": "answered",
+      "answer": "\n\nApple's total net sales in fiscal 2026 were $478.8 billion [S13].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 11073,
+      "output_tokens": 601,
+      "cost": 0.0040431,
+      "seconds": 5.9,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/24822414a73c105e9bbea3e5be3014ec",
+      "throttled": 0
+    },
+    {
+      "question": "diluted-eps",
+      "status": "answered",
+      "answer": "\n\nApple's diluted earnings per share was **$8.98** in fiscal 2026 and **$7.46** in fiscal 2025 [S13].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 8672,
+      "output_tokens": 507,
+      "cost": 0.00321,
+      "seconds": 4.8,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/d1d0cbc6ec5008a9cdf0dc89e56228d8",
+      "throttled": 0
+    },
+    {
+      "question": "services-growth",
+      "status": "answered",
+      "answer": "\n\nApple's Services net sales grew by 12.96% in fiscal 2026 compared with fiscal 2025 [C16].\n\nThe Services segment generated $123.3 billion in net sales in fiscal 2026, up from $109.2 billion in fiscal 2025 [S13].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 17024,
+      "output_tokens": 706,
+      "cost": 0.0059543999999999995,
+      "seconds": 7.3,
+      "tool_calls": [
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/182a3a145855654f2e711d4a8ee55834",
+      "throttled": 0
+    },
+    {
+      "question": "greater-china",
+      "status": "answered",
+      "answer": "\n\nApple's net sales in Greater China increased by $18.0 billion, or approximately 28%, from fiscal 2025 to fiscal 2026 [C17][C18]. Net sales rose from $64.4 billion in fiscal 2025 to $82.4 billion in fiscal 2026 [S52].\n\nThe increase was primarily driven by higher net sales of iPhone and Mac, according to the MD&A section of the filing [S51]. Additionally, the strength in the renminbi relative to the U.S. dollar had a favorable year-over-year impact on Greater China net sales during fiscal 2026 [S51].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 22248,
+      "output_tokens": 1011,
+      "cost": 0.0078876,
+      "seconds": 12.1,
+      "tool_calls": [
+        "document_qa",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/03db62b82520a0164d1008ac23689a2d",
+      "throttled": 0
+    },
+    {
+      "question": "employees",
+      "status": "answered",
+      "answer": "\n\nApple had approximately 167,000 full-time equivalent employees as of September 26, 2026, the end of its fiscal 2026 year [S55].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "sections": true,
+        "tools": true
+      },
+      "input_tokens": 11919,
+      "output_tokens": 496,
+      "cost": 0.0041709,
+      "seconds": 9.5,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/a4e833d53692ff49a490718939eae353",
+      "throttled": 0
+    },
+    {
+      "question": "not-in-the-filing",
+      "status": "answered",
+      "answer": "\n\nApple's fiscal 2026 Form 10-K does not report any revenue from Antarctica, and Antarctica is not mentioned as a separate geographic region in the filing [S21][S62].\n\nApple reports revenue by five geographic segments: Americas (North and South America), Europe (European countries, India, Middle East and Africa), Greater China (China mainland, Hong Kong and Taiwan), Japan, and Rest of Asia Pacific (Australia, New Zealand and other Asian countries not in other segments) [S21][S62].\n\nAntarctica is not included in any of these segments. This is because Antarctica has no permanent population, no Apple retail stores or operations, and essentially no customers or commercial activity that would generate revenue. The geographic segments are based on the location of customers and sales through Apple's retail stores [S21].\n\nSince Antarctica is not part of Apple's reportable geographic segments and generates no commercial activity for the company, the filing does not attribute any revenue to Antarctica.",
+      "checks": {
+        "status": true,
+        "tools": true,
+        "not found": true
+      },
+      "input_tokens": 31644,
+      "output_tokens": 1364,
+      "cost": 0.011129999999999998,
+      "seconds": 18.3,
+      "tool_calls": [
+        "document_qa",
+        "document_qa"
+      ],
+      "corrections": 1,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/3b7a8d691d38242ce1a72d5c8f4b39c0",
+      "throttled": 0
+    },
+    {
+      "question": "stock-price",
+      "status": "answered",
+      "answer": "\n\nApple's current stock price is $341.54 per share, based on the regular market price as of December 22, 2026 [S126].",
+      "checks": {
+        "status": true,
+        "web source": true,
+        "tools": true
+      },
+      "input_tokens": 7150,
+      "output_tokens": 525,
+      "cost": 0.002775,
+      "seconds": 5.0,
+      "tool_calls": [
+        "web_search"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/cf9ae52e3d7a5476eb203de7579928d9",
+      "throttled": 0
+    },
+    {
+      "question": "operating-margin",
+      "status": "answered",
+      "answer": "\n\nApple's operating margin in fiscal 2026 was 33.01% [C19].\n\nThis is calculated as operating income of $158.1 billion divided by total net sales of $478.8 billion [S13].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 15497,
+      "output_tokens": 559,
+      "cost": 0.0053199,
+      "seconds": 6.6,
+      "tool_calls": [
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/40444da54ba8465bced9da797e83cbc3",
+      "throttled": 0
+    },
+    {
+      "question": "net-income-growth",
+      "status": "answered",
+      "answer": "\n\nApple's net income grew by $20.2 billion, or 18.0%, from fiscal 2025 to fiscal 2026 [C20][C21].\n\n- Fiscal 2026 net income: $132.2 billion [S13]\n- Fiscal 2025 net income: $112.0 billion [S13]",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 25304,
+      "output_tokens": 817,
+      "cost": 0.0085716,
+      "seconds": 9.5,
+      "tool_calls": [
+        "document_qa",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/d6372106908afa51c26782eb42a46f9d",
+      "throttled": 0
+    },
+    {
+      "question": "rnd-growth",
+      "status": "answered",
+      "answer": "\n\nApple's research and development expense grew by 32.46% in fiscal 2026, increasing from $34.55 billion in fiscal 2025 to $45.77 billion in fiscal 2026 [S13][C22].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 14943,
+      "output_tokens": 622,
+      "cost": 0.005229299999999999,
+      "seconds": 6.7,
+      "tool_calls": [
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/314d7164a1b430c123a89aed3204c6d5",
+      "throttled": 0
+    },
+    {
+      "question": "segment-margins",
+      "status": "answered",
+      "answer": "\n\nApple's fiscal 2026 Form 10-K shows the following gross margin percentages:\n\n- **Products**: 39.3% [S23]\n- **Services**: 76.2% [S23]",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "sections": true,
+        "tools": true
+      },
+      "input_tokens": 22675,
+      "output_tokens": 1985,
+      "cost": 0.0091845,
+      "seconds": 37.4,
+      "tool_calls": [
+        "document_qa",
+        "document_qa"
+      ],
+      "corrections": 1,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/6a73416ae1732f65b3057b826ab97442",
+      "throttled": 0
+    },
+    {
+      "question": "ipad-sales",
+      "status": "answered",
+      "answer": "\n\nApple's iPad net sales were $27.9 billion in fiscal 2026, down slightly from $28.0 billion in fiscal 2025 [S16]. The decrease was $94 million, or approximately 0.34% [C23][C24]. Apple's management described iPad net sales as \"relatively flat\" during 2026 compared to 2025 [S85].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "mentions": true,
+        "tools": true
+      },
+      "input_tokens": 20624,
+      "output_tokens": 970,
+      "cost": 0.0073512,
+      "seconds": 17.4,
+      "tool_calls": [
+        "document_qa",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/b3b9a4cf1a957521695c8d410c469acc",
+      "throttled": 0
+    },
+    {
+      "question": "americas-operating-income",
+      "status": "answered",
+      "answer": "\n\nApple's Americas segment operating income in fiscal 2026 was $86.0 billion [S20].\n\nThis information comes from the segment information table in Note 14 of the financial statements, which shows the Americas segment generated $86,008 million in operating income for the year ended September 26, 2026 [S20].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 9370,
+      "output_tokens": 433,
+      "cost": 0.0033306,
+      "seconds": 4.9,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/e1ae1e56b29be92dd70346dae8a338d5",
+      "throttled": 0
+    },
+    {
+      "question": "tax-rate",
+      "status": "partial",
+      "answer": "\n\nApple's effective tax rate was 17.0% in fiscal 2026 [cell:t00459/r1/c3] and 15.6% in fiscal 2025 [cell:t00459/r1/c9]. The effective tax rate increased from 15.6% in 2025 to 17.0% in 2026, which the filing attributes to a higher effective tax rate on foreign earnings, the impact of foreign currency loss regulations issued by the U.S. Department of the Treasury in December 2024, and tax impacts from foreign currency revaluations related to the State Aid Decision, partially offset by changes in valuation allowance [S89].",
+      "checks": {
+        "status": false,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 23384,
+      "output_tokens": 1347,
+      "cost": 0.0086316,
+      "seconds": 17.3,
+      "tool_calls": [
+        "document_qa",
+        "document_qa"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "'17.0%', '15.6%' has no citation in: \"Apple's effective tax rate was 17.0% in fiscal 2026 [cell:t00459/r1/c3] and 15.6% in fiscal 2025 [cell:t00459/r1/c9].\". Cite the source that states each figure, or compute it with calculate and cite the [C#].",
+        "'15.6%', '17.0%' has no citation in: \"The effective tax rate increased from 15.6% in 2025 to 17.0% in 2026, which the filing attributes to a higher effective tax rate on foreign earnings, the imp...\". Cite the source that states each figure, or compute it with calculate and cite the [C#]."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/8952de0c2980ea0041815efa972a1fb1",
+      "throttled": 0
+    },
+    {
+      "question": "dividends-per-share",
+      "status": "answered",
+      "answer": "\n\nApple declared **$1.06 per share** in dividends for fiscal 2026 [S45].\n\nThis is shown in the consolidated statements of shareholders' equity under \"Dividends and dividend equivalents declared per share or RSU\" for the year ended September 26, 2026 [S45]. The filing also notes that Apple's quarterly cash dividend was $0.27 per share as of the end of fiscal 2026, following an increase from $0.26 to $0.27 per share that took effect in May 2026 [S93].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 7975,
+      "output_tokens": 655,
+      "cost": 0.0031785,
+      "seconds": 6.9,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/808fecddff6a98b307f0e98c0143cacd",
+      "throttled": 0
+    },
+    {
+      "question": "auditor",
+      "status": "answered",
+      "answer": "\n\nApple's independent auditor is Ernst & Young LLP, and they have served as the Company's auditor since 2009 [S97].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "mentions": true,
+        "tools": true
+      },
+      "input_tokens": 7238,
+      "output_tokens": 364,
+      "cost": 0.0026082,
+      "seconds": 8.5,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/7027eedb5324424df747f44ead5f47c4",
+      "throttled": 0
+    },
+    {
+      "question": "cybersecurity-page",
+      "status": "answered",
+      "answer": "\n\nApple describes its cybersecurity risk management in **Item 1C. Cybersecurity** on **page 20** of its fiscal 2026 Form 10-K [S103].\n\nThe passage explains that the Head of Corporate Information Security leads a dedicated Information Security team responsible for developing security policies, employee training, implementing security controls, monitoring security events, and conducting security assessments. It also describes coordination with other teams across the company, engagement with third parties, supplier risk management through a dedicated Supplier Trust team, incident reporting processes to senior management and the Audit Committee, and integration with the enterprise risk management program [S103].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "sections": true,
+        "tools": true
+      },
+      "input_tokens": 8905,
+      "output_tokens": 682,
+      "cost": 0.0034899,
+      "seconds": 6.0,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/4a0afaf97a62e8cf1cc7bcdaf91c72b3",
+      "throttled": 0
+    },
+    {
+      "question": "us-share-of-sales",
+      "status": "answered",
+      "answer": "\n\nThe United States accounted for 35.03% of Apple's fiscal 2026 net sales [C25].\n\nApple's fiscal 2026 Form 10-K shows U.S. net sales of $167.7 billion out of total net sales of $478.8 billion [S19]. This represents a decrease from fiscal 2025, when U.S. sales were $151.8 billion (36.5% of the then-total of $416.2 billion) [C26].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 41458,
+      "output_tokens": 1173,
+      "cost": 0.013845,
+      "seconds": 12.1,
+      "tool_calls": [
+        "document_qa",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/7acd68edb16dcda59914acb6933555bd",
+      "throttled": 0
+    },
+    {
+      "question": "market-cap-vs-equity",
+      "status": "answered",
+      "answer": "\n\nApple's current market capitalization is substantially higher than its total shareholders' equity on the latest balance sheet.\n\nAs of September 26, 2026 (the end of fiscal 2026), Apple's total shareholders' equity was $112.1 billion [S61]. As of December 21-22, 2026, Apple's market capitalization was approximately $4.97 trillion [S134][S137].\n\nThis means Apple's market cap is about **44.3 times larger** than its shareholders' equity [C27], or approximately **$4.86 trillion higher** [C28].\n\nThe gap between market capitalization and book value (shareholders' equity) reflects investor expectations of Apple's future earnings, growth potential, and intangible assets not fully captured on the balance sheet.",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "web source": true,
+        "tools": true
+      },
+      "input_tokens": 66775,
+      "output_tokens": 2055,
+      "cost": 0.0224985,
+      "seconds": 24.8,
+      "tool_calls": [
+        "document_qa",
+        "web_search",
+        "calculate",
+        "calculate",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/b5795e7b583dd74d25c6ba6c6388ec9b",
+      "throttled": 0
+    }
+  ]
+}
