@@ -5,24 +5,29 @@ adds web search when the filing is not enough (current prices, competitors, news
 arithmetic in code, and cites a section and page for every claim. Each answer is checked before
 it is shown: every figure must be stated by a source it cites or computed by a calculation tool.
 
-An excerpt of a real run ([full output](docs/examples/q1-risk-factors-and-r-and-d.md)):
+An excerpt of a real run, on Claude Haiku 5.5 ([full output](docs/examples/q1-risk-factors-and-r-and-d.md)):
 
 ```text
 $ python src/main.py ask "What are Apple's top 3 risk factors mentioned in their latest 10-K, and what percentage of total revenue did they spend on R&D?"
 plan:
-  1. document_qa: Find the top 3 risk factors mentioned in Apple's fiscal 2026 10-K (Item 1A).
-  2. document_qa: Find Apple's total revenue and R&D expense from the financial statements or MD&A.
-  3. calculate: Calculate R&D as a percentage of total revenue.
--> document_qa(query='top risk factors', items=['1A'], kind='text')
--> document_qa(query='total net sales revenue and R&D research development expense', items=['8'], kind='table')
+  1. document_qa: Retrieve the top risk factors Apple identifies in Item 1A (Risk Factors) ...
+  2. document_qa: Retrieve the fiscal 2026 consolidated statement of operations table (Item 8) ...
+  3. calculate: Compute R&D expense as a percentage of total net sales ...
+-> document_qa(query='risk factors summary headings Apple business risks', items=['1A'])
+-> document_qa(query='consolidated statements of operations total net sales research and development expense', items=['8'], kind='table')
 -> calculate(operation='percentage', inputs=['cell:t00519/r10/c3', 'cell:t00519/r3/c3'], ...)
 citation check: passed
-...
-In fiscal 2026, Apple spent $45.8 billion on research and development against $478.8 billion
-in total net sales [S13], representing 9.6% of total revenue [C1].
-...
+Apple's 10-K does not rank its risk factors, so I picked three by how prominently they recur
+across the filing: macroeconomic conditions, trade and geopolitical disruption, and artificial
+intelligence. ...
+On R&D: Apple's fiscal 2026 research and development expense was $45,765 million, against total
+net sales of $478,834 million [S13]. That is 9.56% of total net sales [C1]. ...
+
+Sources
+  [S21] Apple 10-K FY2026: Part I > Item 1A. Risk Factors > Macroeconomic and Industry Risks > The Company’s operations and performance depend significantly on global and regional economic conditions., p. 6 (risk factor 1)
+  ...
 Calculations
-  [C1] R&D as a percentage of total net sales, fiscal 2026 = 9.56% (a / b * 100)
+  [C1] R&D expense as a percentage of total net sales, fiscal 2026 = 9.56% (a / b * 100)
        a = Research and development | Years Ended / September 26, 2026: 45,765 (cell:t00519/r10/c3, [S13], p. 32)
        b = Total net sales | Years Ended / September 26, 2026: 478,834 (cell:t00519/r3/c3, [S13], p. 32)
 
@@ -30,6 +35,35 @@ Status: answered (the answer passed the citation check)
 ```
 
 Example outputs for both example questions and three more: [docs/examples/](docs/examples/README.md).
+
+## Results at a glance
+
+**Answers**, checked by code on [questions with known answers](tests/eval/answer_questions.toml)
+(figures, required words, cited sections, web sources, tools, status), 2 answers per question:
+
+| Model | Provider | Example questions + 19 more | Cost per answer |
+| --- | --- | --- | --- |
+| Claude Haiku 5.5 (default on the Anthropic API) | Anthropic API | 39/42 | $0.004 |
+| MiniMax M2.1 | Bedrock | 41/42 | $0.007 |
+| Kimi K2.5 (default on Bedrock) | Bedrock | 38/42 | $0.011 |
+| Ministral 3 14B | Bedrock | 36/42 | $0.007 |
+
+Every remaining failure is the model's: an uncited figure, a wrong page. Details:
+[answer evaluation](docs/research/answer-eval.md).
+
+**Cost.** The first version ran on Claude Sonnet 4.6: about $0.09 per answer on average, and
+$0.45 to $0.97 for the second example question, which takes the most tool rounds. A comparison
+of 17 models on the same agent and checks ([model comparison](docs/research/model-eval.md))
+showed that Claude Haiku 5.5 passes every check that Sonnet 4.6 passes at 4% of its cost, and
+Kimi K2.5 at 16%; they became the defaults ([ADR 0010](docs/adr/0010-default-models-from-the-answer-evaluation.md)).
+The comparison also found defects in the agent that only some models trigger, fixed since.
+
+**Retrieval**, on 24 questions with 27 known passages: hybrid search finds 96% of them in the
+top 8 (full text alone 93%, vectors alone 89%), MRR 0.88
+([retrieval evaluation](docs/research/retrieval-eval.md)).
+
+**Parsing** of the 10-K: 23 Items, 63 printed pages, 28 risk factors in 5 categories and 68
+tables, checked against the filing in [tests/integration](tests/integration/ingest/test_apple_10k.py).
 
 ## Requirements
 
@@ -191,6 +225,8 @@ With `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` in `.env`, every question i
 each tool call with its result, and the final status as a tag. A `chat` session is one
 Langfuse session. The link to the trace is printed after each answer. With them, the questions,
 prompts and tool results go to the Langfuse server.
+
+![A trace in Langfuse: the second example question, with the plan, each model and tool call, time, tokens and cost](docs/images/langfuse-trace.png)
 
 Tracing needs no account to run the project: leave the keys unset (as `.env.example` does) and
 nothing is sent, no client is created, and `doctor` reports "keys not set; tracing is off".
