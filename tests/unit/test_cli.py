@@ -121,9 +121,9 @@ def test_eval_answers_runs_the_chosen_model_and_writes_the_report(
         '[[model]]\nname = "cheap"\nlabel = "Cheap"\nprovider = "anthropic"\n'
         'model = "cheap-1"\ninput_price = 1.0\noutput_price = 2.0\ntemperature = "default"\n'
         '[[model]]\nname = "other"\nlabel = "Other"\nprovider = "bedrock"\n'
-        'model = "other-1"\ninput_price = 1.0\noutput_price = 2.0\n'
+        'model = "other-1"\ninput_price = 1.0\noutput_price = 2.0\nplanning = false\n'
     )
-    opened: list[tuple[str, str, object]] = []
+    opened: list[tuple[str, str, object, object]] = []
 
     class EvalSession:
         def ask(self, question: str, on_update: object = None, **kwargs: object) -> TurnResult:
@@ -131,7 +131,9 @@ def test_eval_answers_runs_the_chosen_model_and_writes_the_report(
 
     @contextmanager
     def open_session(settings: Settings, **kwargs: object) -> Generator[EvalSession]:
-        opened.append((settings.llm_provider, settings.model, settings.llm_temperature))
+        opened.append(
+            (settings.llm_provider, settings.model, settings.llm_temperature, kwargs["planning"])
+        )
         yield EvalSession()
 
     monkeypatch.setattr(runtime, "open_session", open_session)
@@ -144,7 +146,7 @@ def test_eval_answers_runs_the_chosen_model_and_writes_the_report(
     results = tmp_path / "results"
     args = ["eval-answers", "--questions", str(questions), "--models", str(models)]
     assert cli.main([*args, "--model", "cheap", "--results", str(results)]) == 0
-    assert opened == [("anthropic", "cheap-1", "default")]
+    assert opened == [("anthropic", "cheap-1", "default", None)]
     assert (results / "cheap.json").is_file()
     assert not (results / "other.json").exists()
     report = (results / "report.md").read_text()
@@ -154,3 +156,5 @@ def test_eval_answers_runs_the_chosen_model_and_writes_the_report(
     assert cli.main([*args, "--results", str(results)]) == 0
     assert len(opened) == 1
     assert cli.main([*args, "--model", "nope", "--results", str(results)]) == 2
+    assert cli.main([*args, "--model", "other", "--results", str(results)]) == 0
+    assert opened[-1] == ("bedrock", "other-1", None, False)

@@ -321,7 +321,9 @@ def _eval_answers(args: argparse.Namespace, settings: Settings) -> int:
             )
 
         try:
-            with open_session(model_settings, command="eval-answers") as session:
+            with open_session(
+                model_settings, planning=candidate.planning, command="eval-answers"
+            ) as session:
                 runs = answers.run(
                     lambda: answers.new_thread(session),
                     questions,

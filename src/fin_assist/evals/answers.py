@@ -79,6 +79,7 @@ class Candidate:
     input_price: float
     output_price: float
     temperature: float | Literal["default"] | None = None  # as LLM_TEMPERATURE
+    planning: bool | None = None  # None: PLANNING_ENABLED
     baseline: bool = False
     notes: str = ""
 
