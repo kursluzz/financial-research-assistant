@@ -1,0 +1,410 @@
+{
+  "candidate": {
+    "name": "haiku-5.5-anthropic",
+    "label": "Claude Haiku 5.5",
+    "provider": "anthropic",
+    "model": "claude-haiku-5-5",
+    "input_price": 0.1,
+    "output_price": 0.5,
+    "temperature": "default",
+    "baseline": false,
+    "notes": "Anthropic API: not yet enabled for this Bedrock account. Refuses temperature; adaptive thinking is on by default."
+  },
+  "date": "2026-12-23",
+  "runs": [
+    {
+      "question": "risks-and-rnd",
+      "status": "answered",
+      "answer": "The filing does not rank its risk factors, so I picked three that it stresses across Item 1A and the MD&A. The criterion is recurrence and emphasis, not a ranking Apple gives:\n\n1. **Global and regional economic conditions** (risk factor 1). Apple says sales outside the U.S. are a majority of net sales, and that weak economic conditions can reduce demand [S21].\n2. **Political events, trade disputes, geopolitical tensions and other business interruptions** (risk factor 2). This covers new tariffs, retaliatory measures and reliance on single or limited sources for critical components [S8][S22].\n3. **Volatility and downward pressure on net sales and gross margins** (risk factor 26). Apple cites supply constraints and rising costs for advanced semiconductors, memory and storage, along with pricing pressure and tariffs [S3]. The MD&A repeats the supply-constraint point and says memory and storage pressure is expected to intensify [S24].\n\nOther notable risks in Item 1A include cybersecurity incidents, which Apple says AI is intensifying [S6], and its new business strategies and AI investments [S4].\n\n**R&D as a share of revenue:** Apple's fiscal 2026 research and development expense was $45,765 million, against total net sales of $478,834 million [S13]. That is 9.56% of total net sales [C1]. Apple reports net sales as its revenue line, so this is the R&D share of total revenue.",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "sections": true,
+        "tools": true
+      },
+      "input_tokens": 52000,
+      "output_tokens": 2085,
+      "cost": 0.0062425,
+      "seconds": 11.7,
+      "tool_calls": [
+        "document_qa",
+        "document_qa",
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/33534aace455e23018c5138c32b771f0"
+    },
+    {
+      "question": "gross-margin-vs-microsoft",
+      "status": "answered",
+      "answer": "Apple's fiscal 2026 gross margin was 48.8% [S27], about 19 percentage points below Microsoft's most recent reported figure of 67.8% [S37][C2]. The gap is partly structural, since Apple's margin blends hardware and services and the two companies' fiscal years end at different dates. The Microsoft figure comes from third-party aggregators, not Microsoft's own filings, so it is unverified.\n\n**Apple's gross margin (from its 10-K)**\n- Total gross margin was $233.6 billion, or 48.8% of net sales, up from 46.9% in 2025 [S28][S27].\n- Net sales were $478.8 billion [S10].\n- Products gross margin was 39.3% and Services was 76.2% [S27].\n\n**Microsoft's gross margin (web, unverified)**\n- Q1 FY2027 (quarter ended September 30, 2026): 67.8%, down 1.3 points year over year [S37]. This period is closest to Apple's fiscal year end.\n- Full FY2026 (ended June 30, 2026): 67.9% [S37][S38]. Against this figure, Apple's margin is 19.1 points lower [C3].\n\n**Reasons Apple cites for margin pressure**\n- Apple says gross margins are subject to \"volatility and downward pressure,\" and that future margins depend on a range of factors [S9].\n- **Component costs:** Apple reports supply constraints and rising costs for advanced semiconductors, memory and storage, and expects these trends to intensify for memory and storage [S24][S36]. Higher memory costs partly offset the products margin gain in 2026 [S31].\n- **Pricing:** Price increases may not offset the cost pressure and may reduce demand [S24]. Pricing pressure and pricing actions are also listed as risk factors [S3].\n- **Tariffs:** Apple recognized tariff refunds from the Supreme Court's February 2026 ruling as a reduction of products cost of sales, which helped the products margin in 2026 [S34][S31]. Apple warns that further tariffs could materially affect pricing and gross margin [S34].\n- **Mix, currency and other factors:** Product, service, geographic and channel mix, foreign exchange, and new lower-margin products are also listed as risks [S3][S33].\n\nApple's products margin rose in 2026 mainly because of product mix and tariff refunds, despite higher memory costs [S31]. Services margin rose on mix, offset by higher costs [S9].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "sections": true,
+        "web source": true,
+        "tools": true
+      },
+      "input_tokens": 56695,
+      "output_tokens": 3669,
+      "cost": 0.007504,
+      "seconds": 18.6,
+      "tool_calls": [
+        "document_qa",
+        "document_qa",
+        "web_search",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/da128ff5cf8a9a61ce193b1b006934d7"
+    },
+    {
+      "question": "net-sales",
+      "status": "answered",
+      "answer": "Apple's total net sales for fiscal 2026 (the year ended September 26, 2026) were $478,834 million, or about $478.8 billion [S13]. That is up 15% from $416,161 million in fiscal 2025 [S10]. Products contributed $355,533 million and Services $123,301 million [S13].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 18157,
+      "output_tokens": 391,
+      "cost": 0.0020112,
+      "seconds": 3.0,
+      "tool_calls": [
+        "document_qa",
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/902ca144c2b87916797fd37723ce24fd"
+    },
+    {
+      "question": "diluted-eps",
+      "status": "answered",
+      "answer": "Apple's diluted earnings per share were $8.98 in fiscal 2026 and $7.46 in fiscal 2025 [S13][S53]. That is an increase of about 20.4% [C4].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 23044,
+      "output_tokens": 487,
+      "cost": 0.0025479,
+      "seconds": 3.8,
+      "tool_calls": [
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/05c7e9c9bb67c791f596556c893b5f30"
+    },
+    {
+      "question": "services-growth",
+      "status": "answered",
+      "answer": "Apple's Services net sales grew about 13% in fiscal 2026 [C5]. They rose from $109,158 million in fiscal 2025 to $123,301 million in fiscal 2026 [S10]. The exact change is 12.96% [C5]. The filing's MD&A attributes the increase primarily to higher net sales from advertising and cloud services [S32].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 31067,
+      "output_tokens": 685,
+      "cost": 0.0034492000000000004,
+      "seconds": 4.9,
+      "tool_calls": [
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/185cf81ec1baf147f01857e6bdce439d"
+    },
+    {
+      "question": "greater-china",
+      "status": "answered",
+      "answer": "Apple's Greater China net sales rose 28% in fiscal 2026 [C7]. They were $82.4 billion, up from $64.4 billion in fiscal 2025 [S51], an increase of $18.0 billion [C6].\n\nThe filing attributes the increase primarily to higher net sales of iPhone and Mac [S49]. It also says the stronger renminbi relative to the U.S. dollar had a favorable year-over-year effect on Greater China net sales [S49].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 34658,
+      "output_tokens": 990,
+      "cost": 0.0039608,
+      "seconds": 6.4,
+      "tool_calls": [
+        "document_qa",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/9c5084f8f5006d497558e2745ba9fe5d"
+    },
+    {
+      "question": "employees",
+      "status": "answered",
+      "answer": "Apple's 10-K reports that as of September 26, 2026, the company had approximately 167,000 full-time equivalent employees [S63].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "sections": true,
+        "tools": true
+      },
+      "input_tokens": 11731,
+      "output_tokens": 236,
+      "cost": 0.0012911,
+      "seconds": 3.0,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/68f9a945985d8c843ca4dd551d5fdd59"
+    },
+    {
+      "question": "not-in-the-filing",
+      "status": "answered",
+      "answer": "The filing does not disclose any revenue for Antarctica. Apple's 10-K reports net sales by five geographic segments (Americas, Europe, Greater China, Japan and Rest of Asia Pacific), and Antarctica is not named in any of them [S19][S46]. The segment definitions do not mention Antarctica either. Europe includes India, the Middle East and Africa, and Americas includes North and South America [S46]. The only country-level breakdown is U.S., China and other countries [S45]. Antarctica is therefore not reported separately, and any Antarctic revenue would sit inside one of these categories. The filing does not say which one.",
+      "checks": {
+        "status": true,
+        "tools": true,
+        "not found": true
+      },
+      "input_tokens": 20259,
+      "output_tokens": 688,
+      "cost": 0.0023699000000000003,
+      "seconds": 4.8,
+      "tool_calls": [
+        "document_qa",
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/5acab34cb0e776b0c3b5ce2bd9961cb3"
+    },
+    {
+      "question": "stock-price",
+      "status": "answered",
+      "answer": "Apple's stock was trading at about **$340.73** on December 23, 2026, according to one third-party quote page (Liquid) [S73]. That page gives an intraday range of $340.24 to $345.65 and a 0.81% decline over the prior 24 hours [S73]. I could not verify this figure against an official source.\n\nOther recent quotes are close to that level:\n- Yahoo Finance shows a regular-market price of $341.54 as of December 22, 2026 [S75].\n- StockAnalysis shows a close of $342.01 on December 21, 2026 [S77].\n\nI found no official closing price for December 23. Treat the $340.73 figure [S73] as a real-time snapshot that may be delayed or incomplete. For a precise quote, check a live market data service.",
+      "checks": {
+        "status": true,
+        "web source": true,
+        "tools": true
+      },
+      "input_tokens": 19490,
+      "output_tokens": 1050,
+      "cost": 0.002474,
+      "seconds": 9.3,
+      "tool_calls": [
+        "web_search"
+      ],
+      "corrections": 1,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/3a5288d24771467779287ba338fa347d"
+    },
+    {
+      "question": "risks-and-rnd",
+      "status": "answered",
+      "answer": "The filing does not rank its risk factors. I used the order they appear in Item 1A, which puts the first three under \"Macroeconomic and Industry Risks\":\n\n1. **Global and regional economic conditions.** Sales outside the U.S. are a majority of net sales, and slow growth, inflation, currency swings or tighter credit can reduce demand [S21].\n2. **Political events, trade disputes and geopolitical tensions.** Tariffs, export controls and disruptions at outsourcing partners, mainly in China mainland, India, Japan, South Korea, Taiwan and Vietnam, can raise costs and disrupt supply [S22][S8].\n3. **Competition and rapid technological change.** Markets are highly competitive, and the company must keep making significant R&D investments that may not pay off [S78].\n\nApple's fiscal 2026 R&D expense was $45,765 million on total net sales of $478,834 million [S13]. That is 9.56% of total net sales [C8].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "sections": true,
+        "tools": true
+      },
+      "input_tokens": 40998,
+      "output_tokens": 1113,
+      "cost": 0.0046563,
+      "seconds": 6.8,
+      "tool_calls": [
+        "document_qa",
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/318eafa444e5cf912a75c5012693fe5f"
+    },
+    {
+      "question": "gross-margin-vs-microsoft",
+      "status": "answered",
+      "answer": "Apple's fiscal 2026 gross margin was 48.8% [S27][C9], about 19.1 percentage points below Microsoft's 67.9% for its fiscal 2026 [S38][C10]. The two fiscal years end on different dates (Apple's in late September, Microsoft's on June 30), and the Microsoft figure comes from a third-party web page, not Microsoft's filing, so it has not been verified.\n\n**Apple (from its 10-K)**\n- Total gross margin was $233.6 billion on net sales of $478.8 billion, or 48.8% [S28][S10][C9]. The prior-year figure was 46.9% [S27].\n- Products gross margin was 39.3% and Services was 76.2% [S27].\n\n**Microsoft (web, unverified)**\n- AapWire reports a gross margin of 67.9% for Microsoft's fiscal 2026 (twelve months to June 30, 2026) [S38].\n- Business Quant reports about 67.8% for Microsoft's fiscal Q1 2027 (quarter to September 30, 2026) [S41]. This is a single quarter, not a full year.\n- The gap to Apple's fiscal 2026 figure is -19.1 points [C10]. This rests on a web figure.\n\n**Reasons Apple cites for margin pressure**\n- **Products:** Products gross margin rose \"primarily due to product mix and tariff refunds, partially offset by higher costs, including memory\" [S31]. Apple recognized tariff refunds, after the Supreme Court struck down certain IEEPA tariffs, as a reduction of products cost of sales [S34].\n- **Services:** The services margin rose on a different service mix, partly offset by higher costs [S9].\n- **Component costs:** Apple reports supply constraints and rising costs for advanced semiconductors, memory and storage, and expects these to intensify for memory and storage [S24][S36].\n- **Tariffs:** New tariffs could have a material adverse effect on gross margin, and their ultimate impact is uncertain [S34].\n- **Other risk factors:** Pricing pressure, competition, currency movements, mix shifts and new products with lower margins [S3][S33].\n- **Outlook:** Apple says it believes gross margins \"will be subject to volatility and downward pressure\" [S9].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "sections": true,
+        "web source": true,
+        "tools": true
+      },
+      "input_tokens": 69047,
+      "output_tokens": 3342,
+      "cost": 0.0085757,
+      "seconds": 18.1,
+      "tool_calls": [
+        "document_qa",
+        "document_qa",
+        "web_search",
+        "calculate",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/0b40028952481ad9e5a7187b4cfc1959"
+    },
+    {
+      "question": "net-sales",
+      "status": "answered",
+      "answer": "Apple's total net sales in fiscal 2026 were $478,834 million, or about $478.8 billion [S13]. That is up 15% from $416,161 million in fiscal 2025 [S10]. Products contributed $355,533 million and Services $123,301 million [S13].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 18505,
+      "output_tokens": 378,
+      "cost": 0.0020395,
+      "seconds": 2.9,
+      "tool_calls": [
+        "document_qa",
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/b2399a7410ba6b2d8d1935382b8d53cf"
+    },
+    {
+      "question": "diluted-eps",
+      "status": "answered",
+      "answer": "Apple's diluted earnings per share were $8.98 in fiscal 2026 and $7.46 in fiscal 2025 [S13][S53]. That is an increase of about 20.4% [C11].\n\nNet income rose from $112.0 billion to $132.2 billion over the same period [S13], while diluted weighted-average shares fell from about 15.0 billion to 14.7 billion [S53].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 26379,
+      "output_tokens": 587,
+      "cost": 0.0029314000000000002,
+      "seconds": 4.4,
+      "tool_calls": [
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/72f75b617c0241e0c5507f8b5fc0dc0e"
+    },
+    {
+      "question": "services-growth",
+      "status": "answered",
+      "answer": "Apple's Services net sales grew about 13.0% in fiscal 2026, from $109,158 million in fiscal 2025 to $123,301 million [S10]. That is a $14,143 million increase, or 12.96% [C13][C12]. The filing attributes the growth primarily to higher net sales from advertising and cloud services [S32].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 34922,
+      "output_tokens": 813,
+      "cost": 0.0038987,
+      "seconds": 6.1,
+      "tool_calls": [
+        "document_qa",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/b8b16f355a98083ade19fa861a52e12f"
+    },
+    {
+      "question": "greater-china",
+      "status": "answered",
+      "answer": "Greater China net sales rose 28% in fiscal 2026, from $64,377 million in fiscal 2025 to $82,378 million [S51], an increase of about 28.0% [C14].\n\nThe filing attributes the increase primarily to higher net sales of iPhone and Mac, and says the stronger renminbi relative to the U.S. dollar had a favorable year-over-year effect [S49]. Greater China was the only segment besides... no, the table shows Greater China fell 4% in fiscal 2025 [S51], so fiscal 2026 is a rebound from that decline.",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 24439,
+      "output_tokens": 587,
+      "cost": 0.0027374,
+      "seconds": 4.8,
+      "tool_calls": [
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/3ecda106f012b3b3da9f96c0bf018152"
+    },
+    {
+      "question": "employees",
+      "status": "answered",
+      "answer": "Apple's 10-K reports that as of September 26, 2026, the Company had approximately 167,000 full-time equivalent employees [S63].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "sections": true,
+        "tools": true
+      },
+      "input_tokens": 11733,
+      "output_tokens": 238,
+      "cost": 0.0012923,
+      "seconds": 2.3,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/b05d7b01a34b1b4be151ed6f53c4db5a"
+    },
+    {
+      "question": "not-in-the-filing",
+      "status": "answered",
+      "answer": "Apple's 10-K does not report revenue for Antarctica, so the figure cannot be found in the filing.\n\nThe filing reports net sales by five geographic segments: Americas, Europe, Greater China, Japan and Rest of Asia Pacific. Fiscal 2026 totals were $198,083 million, $127,604 million, $82,378 million, $30,908 million and $39,861 million, respectively, for $478,834 million in total [S19][S51]. The segment definitions do not mention Antarctica. Americas covers North and South America, and Europe covers European countries, India, the Middle East and Africa [S46]. The filing also splits net sales into U.S., China and \"Other countries\" ($228,710 million in 2026), with no further breakdown [S45]. Antarctica could sit in any of these groupings, but the filing does not say where it is included, so any amount attributed to it would be a guess.",
+      "checks": {
+        "status": true,
+        "tools": true,
+        "not found": true
+      },
+      "input_tokens": 19458,
+      "output_tokens": 783,
+      "cost": 0.0023373,
+      "seconds": 5.1,
+      "tool_calls": [
+        "document_qa",
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/2c1580585c94fff811f2e901d707afde"
+    },
+    {
+      "question": "stock-price",
+      "status": "answered",
+      "answer": "Apple's most recent stock price I could find is $341.54, the regular-market price at the December 22, 2026 close, according to Yahoo Finance [S75]. I could not confirm a price for December 23, 2026.\n\nOther third-party sources differ:\n- Liquid's AAPL page gives $340.73 for December 23, 2026, down 0.81% over the prior 24 hours, with a range of $340.24 to $345.65 [S73]. This is an intraday snapshot, not a closing price.\n- StockAnalysis shows a close of $342.01 on December 21, 2026 [S77].\n\nThese are unverified third-party market data pages, not Apple's filing. Check a live quote for the exact current price.",
+      "checks": {
+        "status": true,
+        "web source": true,
+        "tools": true
+      },
+      "input_tokens": 19457,
+      "output_tokens": 1054,
+      "cost": 0.0024727,
+      "seconds": 7.2,
+      "tool_calls": [
+        "web_search"
+      ],
+      "corrections": 1,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/2de4bed02e73c8bf6dbb9ec24131f3a1"
+    }
+  ]
+}

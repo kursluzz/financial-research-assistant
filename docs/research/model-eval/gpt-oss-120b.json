@@ -1,0 +1,477 @@
+{
+  "candidate": {
+    "name": "gpt-oss-120b",
+    "label": "gpt-oss-120b",
+    "provider": "bedrock",
+    "model": "openai.gpt-oss-120b-1:0",
+    "input_price": 0.15,
+    "output_price": 0.6,
+    "temperature": 0.0,
+    "baseline": false,
+    "notes": ""
+  },
+  "date": "2026-12-23",
+  "runs": [
+    {
+      "question": "risks-and-rnd",
+      "status": "partial",
+      "answer": "Apple’s three leading risk‑factor headings in Item 1A of its 2026 Form 10‑K are:\n\n1. **Macroeconomic and industry risks** – Global and regional economic conditions (e.g., slow growth, recession, inflation, higher interest rates, currency fluctuations) can depress consumer confidence and spending, materially affecting Apple’s business and results【S6】.  \n2. **Business risks related to product introductions and transitions** – Apple must continually launch new products, services and technologies and manage their market adoption; failure to do so could harm demand, margins and overall performance【S8】.  \n3. **Financial risks affecting net sales and margins** – Apple’s net sales, gross margins and operating results are subject to volatility from supply‑chain constraints, component‑cost increases, pricing pressure, competition, product‑mix changes and foreign‑exchange fluctuations【S4】.  \n\n*(The filing does not rank risk factors; these are the first three headings presented in the Risk Factors section.)*  \n\n**R&D spending as a share of total revenue**\n\n- Research and development expense for fiscal 2026: **$45,765 million** (row r10, column c3 of the Consolidated Statements of Operations)【S13】.  \n- Total net sales for fiscal 2026: **$478,834 million** (row r3, column c3 of the same table)【S13】.  \n\nThe percentage of revenue spent on R&D is:\n\n\\[\n\\frac{45{,}765}{478{,}834}\\times 100 = 9.56\\%\n\\]\n\nCalculated directly from the filing’s figures【C1】.  \n\nThus, Apple spent **about 9.6 % of its total revenue on research and development in fiscal 2026**【C1】.",
+      "checks": {
+        "status": false,
+        "figures": true,
+        "sections": false,
+        "tools": true
+      },
+      "input_tokens": 41977,
+      "output_tokens": 1863,
+      "cost": 0.00741435,
+      "seconds": 18.1,
+      "tool_calls": [
+        "document_qa",
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "The answer cites none of the sources found. Cite the source of each statement taken from them.",
+        "'$45,765 million' has no citation in: \"- Research and development expense for fiscal 2026: **$45,765 million** (row r10, column c3 of the Consolidated Statements of Operations)【S13】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#].",
+        "'$478,834 million' has no citation in: \"- Total net sales for fiscal 2026: **$478,834 million** (row r3, column c3 of the same table)【S13】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#].",
+        "'9.56' has no citation in: \"\\frac{45{,}765}{478{,}834}\\times 100 = 9.56\\%\". Cite the source that states each figure, or compute it with calculate and cite the [C#].",
+        "'9.6 %' has no citation in: \"Thus, Apple spent **about 9.6 % of its total revenue on research and development in fiscal 2026**【C1】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#]."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/6350162fd600729d277f11773b7e1ffc"
+    },
+    {
+      "question": "gross-margin-vs-microsoft",
+      "status": "partial",
+      "answer": "Apple’s total gross‑margin percentage for fiscal 2026 was **48.8 %**【S30】. Microsoft’s most recent gross‑profit margin (latest twelve‑month figure) is **67.9 %**【S38】. The point‑difference is **‑19.1 percentage points** (Microsoft’s margin is about 19 points higher)【C2】.  \n\n**Reasons Apple cites for margin pressure**\n\n- **Supply‑chain constraints and rising component costs** – industry‑wide shortages and higher prices for advanced semiconductors, memory and storage increase cost of sales【S29】.  \n- **Macroeconomic pressures** – inflation, higher interest rates and overall cost‑of‑living pressures affect both demand and input costs【S29】.  \n- **Currency fluctuations** – a stronger U.S. dollar reduces the dollar value of foreign‑currency sales and can force Apple to keep international pricing, hurting margins【S35】.  \n- **Tariffs and trade measures** – new or increased tariffs on components or finished goods, and the uncertainty of retaliatory measures, can raise costs and compress margins【S33】.  \n- **Pricing pressure and product‑mix shifts** – competitive pricing actions and changes in the mix of higher‑margin services versus lower‑margin hardware can lower overall margin percentages【S4】.  ",
+      "checks": {
+        "status": false,
+        "figures": true,
+        "sections": false,
+        "web source": false,
+        "tools": true
+      },
+      "input_tokens": 61390,
+      "output_tokens": 2266,
+      "cost": 0.0105681,
+      "seconds": 16.9,
+      "tool_calls": [
+        "document_qa",
+        "document_qa",
+        "web_search",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "The answer cites none of the sources found. Cite the source of each statement taken from them.",
+        "'48.8 %' has no citation in: \"Apple’s total gross‑margin percentage for fiscal 2026 was **48.8 %**【S30】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#].",
+        "'67.9 %' has no citation in: \"Microsoft’s most recent gross‑profit margin (latest twelve‑month figure) is **67.9 %**【S38】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#].",
+        "'19.1 percentage points', '19 points' has no citation in: \"The point‑difference is **‑19.1 percentage points** (Microsoft’s margin is about 19 points higher)【C2】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#]."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/33f300455b4d8063bef03306c9653205"
+    },
+    {
+      "question": "net-sales",
+      "status": "partial",
+      "answer": "Apple’s fiscal 2026 year ended on **September 26, 2026**【S53】, and the company reported **total net sales of $478,834 million (approximately $478.8 billion)** for that year【S50】.",
+      "checks": {
+        "status": false,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 20699,
+      "output_tokens": 745,
+      "cost": 0.00355185,
+      "seconds": 6.1,
+      "tool_calls": [
+        "document_qa",
+        "document_qa"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "The answer cites none of the sources found. Cite the source of each statement taken from them.",
+        "'$478,834 million', '$478.8 billion' has no citation in: \"Apple’s fiscal 2026 year ended on **September 26, 2026**【S53】, and the company reported **total net sales of $478,834 million (approximately $478.8 billion)*...\". Cite the source that states each figure, or compute it with calculate and cite the [C#]."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/8cca38c8df2b7dc00af06fef5b5a18e0"
+    },
+    {
+      "question": "diluted-eps",
+      "status": "partial",
+      "answer": "Apple’s diluted earnings per share were **$8.98** for fiscal 2026 [ S27 ] and **$7.46** for fiscal 2025 [ S27 ].",
+      "checks": {
+        "status": false,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 13853,
+      "output_tokens": 635,
+      "cost": 0.0024589499999999997,
+      "seconds": 4.8,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "The answer cites none of the sources found. Cite the source of each statement taken from them.",
+        "'$8.98', '$7.46' has no citation in: \"Apple’s diluted earnings per share were **$8.98** for fiscal 2026 [ S27 ] and **$7.46** for fiscal 2025 [ S27 ].\". Cite the source that states each figure, or compute it with calculate and cite the [C#]."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/a3a969b7a1dc7046c1bae6f5dbe96129"
+    },
+    {
+      "question": "services-growth",
+      "status": "answered",
+      "answer": "Apple’s Services segment generated **$123,301 million** (≈ $123.3 billion) of net sales in fiscal 2026 [S65], up from **$109,158 million** (≈ $109.2 billion) in fiscal 2025 [S65]. This represents a **112.96 %** increase year‑over‑year [C3].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 19054,
+      "output_tokens": 949,
+      "cost": 0.0034275,
+      "seconds": 14.2,
+      "tool_calls": [
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/6faf49841138c7c64bf1b20a7af589b5"
+    },
+    {
+      "question": "greater-china",
+      "status": "partial",
+      "answer": "Apple’s net sales in Greater China grew substantially in fiscal 2026 versus fiscal 2025. Net sales were **$82.4 billion in 2026**【S71】 and **$64.4 billion in 2025**【S71】. The absolute increase was **$18.0 billion**【C4】, which corresponds to a **27.96 % rise**【C6】. The filing’s change column also reports a **28 % increase** for the segment【S71】.  \n\nThus, Apple’s Greater China segment saw net sales rise by roughly **$18 billion**, or about **28 %** year‑over‑year.",
+      "checks": {
+        "status": false,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 33288,
+      "output_tokens": 1789,
+      "cost": 0.006066599999999999,
+      "seconds": 20.6,
+      "tool_calls": [
+        "document_qa",
+        "calculate",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "The answer cites none of the sources found. Cite the source of each statement taken from them.",
+        "'$82.4 billion', '$64.4 billion' has no citation in: \"Net sales were **$82.4 billion in 2026**【S71】 and **$64.4 billion in 2025**【S71】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#].",
+        "'$18.0 billion', '27.96 %' has no citation in: \"The absolute increase was **$18.0 billion**【C4】, which corresponds to a **27.96 % rise**【C6】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#].",
+        "'28 %' has no citation in: \"The filing’s change column also reports a **28 % increase** for the segment【S71】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#].",
+        "'$18 billion', '28 %' has no citation in: \"Thus, Apple’s Greater China segment saw net sales rise by roughly **$18 billion**, or about **28 %** year‑over‑year.\". Cite the source that states each figure, or compute it with calculate and cite the [C#]."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/948f7633d0da15684b123a5e56be469b"
+    },
+    {
+      "question": "employees",
+      "status": "partial",
+      "answer": "Apple reported that, as of September 26 2026, it had **approximately 167,000 full‑time equivalent employees**【S53】.",
+      "checks": {
+        "status": false,
+        "figures": true,
+        "sections": false,
+        "tools": true
+      },
+      "input_tokens": 29684,
+      "output_tokens": 634,
+      "cost": 0.004832999999999999,
+      "seconds": 6.5,
+      "tool_calls": [
+        "document_qa",
+        "document_qa"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "The answer cites none of the sources found. Cite the source of each statement taken from them.",
+        "'167,000' has no citation in: \"Apple reported that, as of September 26 2026, it had **approximately 167,000 full‑time equivalent employees**【S53】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#]."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/b022de696e609acb7749704a4825ceaf"
+    },
+    {
+      "question": "not-in-the-filing",
+      "status": "answered",
+      "answer": "Apple did not report any revenue for Antarctica in fiscal 2026. The company’s 10‑K lists its reportable geographic segments as the Americas, Europe (which includes India, the Middle East and Africa), Greater China, Japan and Rest of Asia Pacific, and Antarctica is not mentioned as a segment or geographic region [S56][S49]. Consequently, no net‑sales figure is disclosed for Antarctica.",
+      "checks": {
+        "status": true,
+        "tools": true,
+        "not found": true
+      },
+      "input_tokens": 11854,
+      "output_tokens": 919,
+      "cost": 0.0023295,
+      "seconds": 6.2,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 1,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/753f30aee33a3261929d820430a677c5"
+    },
+    {
+      "question": "stock-price",
+      "status": "partial",
+      "answer": "Apple’s share price was **$340.73 per share** on December 23 2026【S90】.",
+      "checks": {
+        "status": false,
+        "web source": false,
+        "tools": true
+      },
+      "input_tokens": 12842,
+      "output_tokens": 719,
+      "cost": 0.0023577,
+      "seconds": 7.7,
+      "tool_calls": [
+        "web_search"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "The answer cites none of the sources found. Cite the source of each statement taken from them.",
+        "'$340.73' has no citation in: \"Apple’s share price was **$340.73 per share** on December 23 2026【S90】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#]."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/6ad5106448baa3d52a1e395392189f86"
+    },
+    {
+      "question": "risks-and-rnd",
+      "status": "partial",
+      "answer": "**Apple’s top three risk factors (as they appear first in Item 1A of the 2026 Form 10‑K)**  \n\n1. **Macroeconomic and industry conditions** – Adverse global or regional economic conditions (e.g., recession, high inflation, tighter credit, currency fluctuations) can reduce consumer confidence and spending, materially affecting demand for Apple’s products and services【S6】.  \n\n2. **Product‑ and technology‑introduction risk** – Apple must continually introduce new products, services and technologies and manage transitions. Failure to do so successfully could harm demand, increase costs, or lower margins【S8】.  \n\n3. **Cybersecurity incidents** – The company faces risks of cyber‑attacks, data breaches and unauthorized access to confidential information, which could disrupt operations and damage reputation【S5】.  \n\n**R&D spending as a share of total revenue**  \n\n- Total net sales for fiscal 2026 were **$478,834 million**【S13】.  \n- Research and development expense for fiscal 2026 was **$45,765 million**【S13】.  \n\nThe R&D expense represents **9.56 % of total net sales** for fiscal 2026【C7】.",
+      "checks": {
+        "status": false,
+        "figures": true,
+        "sections": false,
+        "tools": true
+      },
+      "input_tokens": 44046,
+      "output_tokens": 1748,
+      "cost": 0.0076557,
+      "seconds": 9.7,
+      "tool_calls": [
+        "document_qa",
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "The answer cites none of the sources found. Cite the source of each statement taken from them.",
+        "'$478,834 million' has no citation in: \"- Total net sales for fiscal 2026 were **$478,834 million**【S13】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#].",
+        "'$45,765 million' has no citation in: \"- Research and development expense for fiscal 2026 was **$45,765 million**【S13】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#].",
+        "'9.56 %' has no citation in: \"The R&D expense represents **9.56 % of total net sales** for fiscal 2026【C7】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#]."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/6317bf6a888e3b0b5205c690a06237c7"
+    },
+    {
+      "question": "gross-margin-vs-microsoft",
+      "status": "partial",
+      "answer": "Apple’s FY 2026 gross‑margin percentage was **48.79 %**【C8】, while Microsoft’s most recent gross‑margin percentage reported by third‑party data is **67.9 %**【S38】. The absolute gap is **‑19.1 percentage points** – Apple’s margin is about 19 points lower than Microsoft’s【C9】.\n\n**Apple’s cited margin‑pressure factors**\n\n- **Supply‑chain constraints and rising component costs** – industry‑wide shortages and higher prices for advanced semiconductors, memory and storage increase cost of sales【S29】.  \n- **Product‑mix effects** – mix shifts can help, but higher memory costs partially offset gains from mix and tariff refunds【S31】.  \n- **Tariffs and trade measures** – new or increased tariffs on components and retaliatory duties can raise costs and compress margins【S33】.  \n- **Currency fluctuations** – foreign‑exchange moves affect the dollar value of overseas sales and component costs, creating margin volatility【S35】.  \n- **General macro‑economic pressures** – inflation, interest‑rate changes and overall economic conditions can negatively impact both revenue and costs, adding downward pressure on margins【S29】.  \n- **Overall risk‑factor disclosure** – Apple notes that “gross margins … are subject to volatility and downward pressure due to a variety of factors,” including the items above【S4】【S9】.",
+      "checks": {
+        "status": false,
+        "figures": true,
+        "sections": false,
+        "web source": false,
+        "tools": true
+      },
+      "input_tokens": 76596,
+      "output_tokens": 2256,
+      "cost": 0.012843,
+      "seconds": 20.4,
+      "tool_calls": [
+        "document_qa",
+        "document_qa",
+        "document_qa",
+        "calculate",
+        "web_search",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "The answer cites none of the sources found. Cite the source of each statement taken from them.",
+        "'48.79 %', '67.9 %' has no citation in: \"Apple’s FY 2026 gross‑margin percentage was **48.79 %**【C8】, while Microsoft’s most recent gross‑margin percentage reported by third‑party data is **67.9 %**...\". Cite the source that states each figure, or compute it with calculate and cite the [C#].",
+        "'19.1 percentage points', '19 points' has no citation in: \"The absolute gap is **‑19.1 percentage points** – Apple’s margin is about 19 points lower than Microsoft’s【C9】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#]."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/eade0d10dd303f1f778e3a494fac2f9b"
+    },
+    {
+      "question": "net-sales",
+      "status": "partial",
+      "answer": "Apple reported total net sales of **$478.8 billion** for fiscal 2026, the year ended September 26, 2026【S50】. The filing notes that Apple’s fiscal year is the 52‑ or 53‑week period that ends on the last Saturday of September, confirming the fiscal‑year‑end date【S75】.",
+      "checks": {
+        "status": false,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 29269,
+      "output_tokens": 767,
+      "cost": 0.0048505499999999995,
+      "seconds": 6.1,
+      "tool_calls": [
+        "document_qa",
+        "document_qa",
+        "document_qa"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "The answer cites none of the sources found. Cite the source of each statement taken from them.",
+        "'$478.8 billion' has no citation in: \"Apple reported total net sales of **$478.8 billion** for fiscal 2026, the year ended September 26, 2026【S50】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#]."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/01b60590063ab4b43ffba589cae936a8"
+    },
+    {
+      "question": "diluted-eps",
+      "status": "partial",
+      "answer": "Apple’s diluted earnings per share were **$8.98** for fiscal 2026【S27】 and **$7.46** for fiscal 2025【S27】.",
+      "checks": {
+        "status": false,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 14224,
+      "output_tokens": 611,
+      "cost": 0.0025001999999999997,
+      "seconds": 4.4,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "The answer cites none of the sources found. Cite the source of each statement taken from them.",
+        "'$8.98', '$7.46' has no citation in: \"Apple’s diluted earnings per share were **$8.98** for fiscal 2026【S27】 and **$7.46** for fiscal 2025【S27】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#]."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/b8e261f8b644575246b54659ac7d1f18"
+    },
+    {
+      "question": "services-growth",
+      "status": "partial",
+      "answer": "Apple’s Services net sales were **$123,301 million in fiscal 2026** and **$109,158 million in fiscal 2025**【S65】, representing a **12.96 % increase** year‑over‑year【C10】.",
+      "checks": {
+        "status": false,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 23779,
+      "output_tokens": 1006,
+      "cost": 0.00417045,
+      "seconds": 9.4,
+      "tool_calls": [
+        "document_qa",
+        "document_qa",
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "The answer cites none of the sources found. Cite the source of each statement taken from them.",
+        "'$123,301 million', '$109,158 million', '12.96 %' has no citation in: \"Apple’s Services net sales were **$123,301 million in fiscal 2026** and **$109,158 million in fiscal 2025**【S65】, representing a **12.96 % increase** year‑ov...\". Cite the source that states each figure, or compute it with calculate and cite the [C#]."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/f574a919c95e7287a97fae696a45715e"
+    },
+    {
+      "question": "greater-china",
+      "status": "partial",
+      "answer": "Apple’s Greater China net sales rose from **$64.4 billion in fiscal 2025** to **$82.4 billion in fiscal 2026**【S71】.  \n\nThe absolute increase was **$18.0 billion**【C11】, which corresponds to a **27.96 % year‑over‑year growth**【C12】.  \n\nThus, Apple’s Greater China segment saw an increase of roughly **$18 billion (28 %)** in net sales from FY 2025 to FY 2026【C11】【C12】.",
+      "checks": {
+        "status": false,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 26382,
+      "output_tokens": 1290,
+      "cost": 0.004731299999999999,
+      "seconds": 12.8,
+      "tool_calls": [
+        "document_qa",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "The answer cites none of the sources found. Cite the source of each statement taken from them.",
+        "'$64.4 billion', '$82.4 billion' has no citation in: \"Apple’s Greater China net sales rose from **$64.4 billion in fiscal 2025** to **$82.4 billion in fiscal 2026**【S71】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#].",
+        "'$18.0 billion', '27.96 %' has no citation in: \"The absolute increase was **$18.0 billion**【C11】, which corresponds to a **27.96 % year‑over‑year growth**【C12】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#].",
+        "'$18 billion', '28 %' has no citation in: \"Thus, Apple’s Greater China segment saw an increase of roughly **$18 billion (28 %)** in net sales from FY 2025 to FY 2026【C11】【C12】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#]."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/de3a493cb781aba96a5c2572c494cc63"
+    },
+    {
+      "question": "employees",
+      "status": "partial",
+      "answer": "Apple reported that it had approximately 167,000 full‑time equivalent employees at the end of its fiscal year on September 26 2026【S53】.",
+      "checks": {
+        "status": false,
+        "figures": true,
+        "sections": false,
+        "tools": true
+      },
+      "input_tokens": 25999,
+      "output_tokens": 622,
+      "cost": 0.0042730500000000005,
+      "seconds": 9.6,
+      "tool_calls": [
+        "document_qa",
+        "document_qa"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "The answer cites none of the sources found. Cite the source of each statement taken from them.",
+        "'167,000' has no citation in: \"Apple reported that it had approximately 167,000 full‑time equivalent employees at the end of its fiscal year on September 26 2026【S53】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#]."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/f68eb692f7ba55a47379f28e6cfc5a33"
+    },
+    {
+      "question": "not-in-the-filing",
+      "status": "partial",
+      "answer": "Apple reported **$0 million** in net sales for Antarctica in fiscal 2026. The filing’s geographic segment tables list net sales only for the United States, China (including Hong Kong and Taiwan), and “Other countries,” which together equal the company’s total net sales of $478,834 million. Subtracting this sum from the total net sales leaves a remainder of zero, indicating no revenue was recorded for Antarctica [C14].",
+      "checks": {
+        "status": true,
+        "tools": true,
+        "not found": false
+      },
+      "input_tokens": 53403,
+      "output_tokens": 1416,
+      "cost": 0.00886005,
+      "seconds": 21.3,
+      "tool_calls": [
+        "document_qa",
+        "document_qa",
+        "document_qa",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "'$0 million' has no citation in: \"Apple reported **$0 million** in net sales for Antarctica in fiscal 2026.\". Cite the source that states each figure, or compute it with calculate and cite the [C#].",
+        "'$478,834 million' has no citation in: \"The filing’s geographic segment tables list net sales only for the United States, China (including Hong Kong and Taiwan), and “Other countries,” which togeth...\". Cite the source that states each figure, or compute it with calculate and cite the [C#]."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/37e2afdf8027af903046d281b24197ad"
+    },
+    {
+      "question": "stock-price",
+      "status": "partial",
+      "answer": "Apple’s shares were trading at **$340.73 per share** on December 23 2026【S90】.",
+      "checks": {
+        "status": false,
+        "web source": false,
+        "tools": true
+      },
+      "input_tokens": 20753,
+      "output_tokens": 752,
+      "cost": 0.0035641499999999994,
+      "seconds": 16.5,
+      "tool_calls": [
+        "web_search",
+        "web_search"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "The answer cites none of the sources found. Cite the source of each statement taken from them.",
+        "'$340.73' has no citation in: \"Apple’s shares were trading at **$340.73 per share** on December 23 2026【S90】.\". Cite the source that states each figure, or compute it with calculate and cite the [C#]."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/b80bbb858d4af8f36eb48a07145b7cd1"
+    }
+  ]
+}

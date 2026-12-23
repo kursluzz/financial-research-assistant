@@ -170,7 +170,7 @@ hits. Retrieval results: [docs/research/retrieval-eval.md](docs/research/retriev
 | Path | Contents |
 | --- | --- |
 | `src/main.py` | Entry point for `python src/main.py`; the same as the `fin-assist` command |
-| `src/fin_assist/cli.py` | Commands: `chat`, `ask`, `doctor`, `parse`, `index`, `search`, `eval-retrieval` |
+| `src/fin_assist/cli.py` | Commands: `chat`, `ask`, `doctor`, `parse`, `index`, `search`, `eval-retrieval`, `eval-answers` |
 | `src/fin_assist/agent/` | The agent: `graph.py`, `tools.py`, `calculate.py`, `citations.py`, `session.py`, `tracing.py`, `prompts/` |
 | `src/fin_assist/ingest/` | Parsing the 10-K: sections, pages, risk factors, tables, cross-references, chunks |
 | `src/fin_assist/retrieval/`, `store/` | Hybrid search, cross-reference expansion, the Postgres schema and repository |
@@ -236,8 +236,9 @@ Development: `ruff` (lint and format), `pyright` (strict), `pytest`. The locked 
   cited calculation; it does not check that a reason or a name is what the source says.
 - Web figures can be traced to the page they came from but are not verified; the model may pick
   an aggregator over a company's own filing.
-- Answers are not evaluated automatically against a reference set yet; retrieval is
-  ([results](docs/research/retrieval-eval.md)).
+- The answer evaluation is small (9 questions) and checked by code: figures, cited sections,
+  tools, status. It does not judge the reasons an answer gives, and web figures are checked only
+  for a cited source ([model comparison](docs/research/model-eval.md)).
 - Conversations live in memory and end with the process.
 - More: [docs/architecture.md](docs/architecture.md#known-limits).
 
@@ -254,6 +255,8 @@ make check              # lint, pyright, requirements check, tests: what CI runs
 make test-unit          # fast, no services
 make test               # everything except evals
 make eval-retrieval     # search metrics on the indexed filing (local, free)
+make eval-answers MODELS="haiku-5.5-anthropic"   # answer checks per model; calls the model
+make eval-answers       # rebuild the comparison report from the saved runs (free)
 ```
 
 Tests live in `tests/unit`, `tests/integration`, `tests/eval` and `tests/e2e`; the folder sets

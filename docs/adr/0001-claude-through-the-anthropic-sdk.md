@@ -21,7 +21,10 @@ works with LangChain chat models and message types.
   `fin-assist doctor` use that one path.
 - The default model is Claude Sonnet 4.6 (`global.anthropic.claude-sonnet-4-6` on Bedrock, a
   global cross-region inference profile). `LLM_MODEL` overrides it. Cheaper models are to be tried
-  against the evals before the default changes.
+  against the evals before the default changes. The first comparison
+  ([model-eval.md](../research/model-eval.md), 2026-12-23) found Claude Haiku 5.5 equal to
+  Sonnet 4.6 on every check at 4% of the cost; the default stays until that is reviewed and
+  Claude Haiku 5.5 is enabled on Bedrock.
 - This is a switch, not a fallback: a run uses one provider. Failing over in the middle of a
   conversation would mix two accounts and hide a configuration problem.
 - Retries on provider errors are the SDKs' own; a final failure ends the turn as `failed`.
