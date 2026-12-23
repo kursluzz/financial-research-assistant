@@ -3,7 +3,8 @@
 Status: Accepted. Revised when [0007](0007-langgraph-agent-orchestration.md) was accepted: the
 provider switch stays, the client moves from the `anthropic` SDK to LangChain chat models. The
 move was made in M3: `fin_assist/llm.py` returns a chat model, which the agent and
-`fin-assist doctor` use.
+`fin-assist doctor` use. The default model is revised by
+[0010](0010-default-models-from-the-answer-evaluation.md).
 
 ## Context
 
@@ -21,7 +22,10 @@ works with LangChain chat models and message types.
   `fin-assist doctor` use that one path.
 - The default model is Claude Sonnet 4.6 (`global.anthropic.claude-sonnet-4-6` on Bedrock, a
   global cross-region inference profile). `LLM_MODEL` overrides it. Cheaper models are to be tried
-  against the evals before the default changes.
+  against the evals before the default changes. Revised by
+  [ADR 0010](0010-default-models-from-the-answer-evaluation.md) after the
+  [model comparison](../research/model-eval.md): Kimi K2.5 on Bedrock, Claude Haiku 5.5 on the
+  Anthropic API.
 - This is a switch, not a fallback: a run uses one provider. Failing over in the middle of a
   conversation would mix two accounts and hide a configuration problem.
 - Retries on provider errors are the SDKs' own; a final failure ends the turn as `failed`.

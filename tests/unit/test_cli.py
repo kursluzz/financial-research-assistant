@@ -3,6 +3,7 @@
 import logging
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager
+from pathlib import Path
 
 import pytest
 
@@ -10,6 +11,7 @@ from fin_assist import cli
 from fin_assist.agent import runtime
 from fin_assist.agent.session import TurnResult
 from fin_assist.config import Settings
+from fin_assist.evals import answers
 
 
 class StandInSession:
@@ -106,3 +108,53 @@ def test_invalid_settings_give_a_short_message(
     err = capsys.readouterr().err
     assert "AGENT_TOOL_ROUNDS" in err
     assert "Traceback" not in err
+
+
+def test_eval_answers_runs_the_chosen_model_and_writes_the_report(
+    monkeypatch: pytest.MonkeyPatch, clean_env: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    questions = tmp_path / "questions.toml"
+    questions.write_text('[[question]]\nid = "rnd"\nquestion = "What was R&D?"\n')
+    models = tmp_path / "models.toml"
+    models.write_text(
+        'prices = "test prices."\n'
+        '[[model]]\nname = "cheap"\nlabel = "Cheap"\nprovider = "anthropic"\n'
+        'model = "cheap-1"\ninput_price = 1.0\noutput_price = 2.0\ntemperature = "default"\n'
+        '[[model]]\nname = "other"\nlabel = "Other"\nprovider = "bedrock"\n'
+        'model = "other-1"\ninput_price = 1.0\noutput_price = 2.0\nplanning = false\n'
+    )
+    opened: list[tuple[str, str, object, object]] = []
+
+    class EvalSession:
+        def ask(self, question: str, on_update: object = None, **kwargs: object) -> TurnResult:
+            return TurnResult("answered", "R&D was $45,765 million [S1].")
+
+    @contextmanager
+    def open_session(settings: Settings, **kwargs: object) -> Generator[EvalSession]:
+        opened.append(
+            (settings.llm_provider, settings.model, settings.llm_temperature, kwargs["planning"])
+        )
+        yield EvalSession()
+
+    monkeypatch.setattr(runtime, "open_session", open_session)
+
+    def same_session(session: object) -> object:
+        return session
+
+    monkeypatch.setattr(answers, "new_thread", same_session)
+    monkeypatch.setattr(cli, "get_settings", lambda: Settings(_env_file=None))  # pyright: ignore[reportCallIssue]
+    results = tmp_path / "results"
+    args = ["eval-answers", "--questions", str(questions), "--models", str(models)]
+    assert cli.main([*args, "--model", "cheap", "--results", str(results)]) == 0
+    assert opened == [("anthropic", "cheap-1", "default", None)]
+    assert (results / "cheap.json").is_file()
+    assert not (results / "other.json").exists()
+    report = (results / "report.md").read_text()
+    assert "test prices." in report
+    assert "| Cheap | anthropic | 1 / 2 | 1/1 | 100% |" in report
+    # Without a model, only the report is rebuilt; an unknown model is refused.
+    assert cli.main([*args, "--results", str(results)]) == 0
+    assert len(opened) == 1
+    assert cli.main([*args, "--model", "nope", "--results", str(results)]) == 2
+    assert cli.main([*args, "--model", "other", "--results", str(results)]) == 0
+    assert opened[-1] == ("bedrock", "other-1", None, False)

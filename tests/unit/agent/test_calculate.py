@@ -1,6 +1,7 @@
 """`calculate`'s references and arithmetic: resolved against the filing, exact in Decimal."""
 
 from decimal import Decimal
+from typing import Any
 
 import pytest
 
@@ -114,6 +115,38 @@ def test_a_gap_between_a_web_figure_and_a_filing_result_is_in_points() -> None:
 def test_a_bad_reference_is_refused_with_a_reason(reference: str, message: str) -> None:
     with pytest.raises(ToolInputError, match=message):
         resolved(reference)
+
+
+def test_a_cell_in_a_column_without_a_header_resolves() -> None:
+    # The MD&A's gross margin percentages are stored under g-columns: no header above them.
+    table: dict[str, Any] = {
+        "id": "t00440",
+        "title": "Gross margin percentage",
+        "units_note": None,
+        "section_id": "part_ii_item_7",
+        "pages": {"start": 25, "end": 25},
+        "columns": [{"key": "g3", "header_path": []}],
+        "rows": [
+            {
+                "label": "Total gross margin percentage",
+                "cells": [
+                    {
+                        "col": "g3",
+                        "raw": "48.8 %",
+                        "value": "48.8",
+                        "display_multiplier": "1",
+                        "normalized_value": "48.8",
+                        "unit": "percent",
+                        "xbrl_fact_ids": [],
+                    }
+                ],
+            }
+        ],
+    }
+    filing = FakeFiling()
+    filing.tables["t00440"] = table
+    item = resolve("cell:t00440/r0/g3", filing, {"t00440": "S3"}, {})
+    assert (item.value, item.unit, item.source_id) == (Decimal("48.8"), "percent", "S3")
 
 
 def test_a_table_not_retrieved_in_this_turn_cannot_be_used() -> None:

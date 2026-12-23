@@ -9,11 +9,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Provider = Literal["bedrock", "anthropic"]
 
-# The same model under each provider's naming. On Bedrock it is the global cross-region inference
-# profile, which routes each request to a region with capacity.
+# The default model of each provider, chosen by the answer evaluation (ADR 0010,
+# docs/research/model-eval.md): both passed every check, at 15% and 4% of Claude Sonnet 4.6's cost.
 DEFAULT_MODELS: dict[Provider, str] = {
-    "bedrock": "global.anthropic.claude-sonnet-4-6",
-    "anthropic": "claude-sonnet-4-6",
+    "bedrock": "moonshotai.kimi-k2.5",
+    "anthropic": "claude-haiku-5-5",
 }
 
 
@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     llm_model: str | None = None
     # The longest answer the model may write, in tokens.
     llm_max_tokens: int = 4096
+    # Sampling temperature. Unset: 0, or none for a model that refuses the parameter (Claude
+    # Haiku 5.5 and the other Claude 5 models, Kimi K3). "default" always sends none.
+    llm_temperature: float | Literal["default"] | None = None
 
     # Bedrock. Without explicit keys the client uses the standard AWS chain: AWS_PROFILE,
     # ~/.aws, SSO or a role. Keys are for users who prefer to pass them in .env; the

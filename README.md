@@ -36,7 +36,7 @@ Example outputs for both example questions and three more: [docs/examples/](docs
 - Python 3.11 or newer
 - Postgres with pgvector: Docker runs one with `docker compose up -d`, or set `DATABASE_URL`
   to your own server
-- Access to Claude on Amazon Bedrock, or an Anthropic API key
+- An Anthropic API key, or access to Amazon Bedrock
 - A Tavily API key (free tier) for web search
 - Optional: a Langfuse project for tracing (free tier)
 
@@ -58,12 +58,15 @@ downloads the embedding model on first use (about 65 MB) and takes about a minut
 `doctor` reports the embedding model as missing. With
 [uv](https://docs.astral.sh/uv/): `uv sync`, then `uv run fin-assist doctor` and so on.
 
-The model is Claude Sonnet 4.6, through Amazon Bedrock (default) or the Anthropic API; both
-run the same agent and were checked on the example questions.
+The model comes from one of two providers, chosen by `LLM_PROVIDER`; the agent is the same.
+Each provider's default model passed every check of the answer evaluation, like Claude Sonnet
+4.6, at a fraction of its cost ([model comparison](docs/research/model-eval.md)):
 
-- Bedrock: the AWS credentials come from the standard chain (`~/.aws`, SSO, a role, or keys in
-  `.env`); set `AWS_REGION`.
-- Anthropic API: set `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`.
+- Anthropic API (`.env.example`'s choice): Claude Haiku 5.5. Set `ANTHROPIC_API_KEY`.
+- Amazon Bedrock (the default when `LLM_PROVIDER` is unset): Kimi K2.5. The AWS credentials come
+  from the standard chain (`~/.aws`, SSO, a role, or keys in `.env`); set `AWS_REGION`.
+
+`LLM_MODEL` picks another model, such as `global.anthropic.claude-sonnet-4-6` on Bedrock.
 
 ## Asking questions
 
@@ -92,7 +95,7 @@ model and fake search results: `pytest tests/e2e`.
 ```mermaid
 flowchart LR
     Q[question] --> P[plan]
-    P --> A[agent: Claude]
+    P --> A[agent: chat model]
     A -->|tool calls| T[tools]
     T --> A
     A -->|answer| V[citation check]
@@ -106,7 +109,7 @@ flowchart LR
 - **Graph.** A LangGraph `StateGraph`, built by hand: `plan -> agent <-> tools -> validate ->
   finalize` ([ADR 0007](docs/adr/0007-langgraph-agent-orchestration.md)). The planner writes up
   to 5 steps, each naming one tool, and the plan is shown before anything runs. The agent node
-  calls Claude with the three tools bound; LangGraph's `ToolNode` runs the calls it asks for.
+  calls the chat model with the three tools bound; LangGraph's `ToolNode` runs the calls it asks for.
 - **Tools.** Three LangChain `StructuredTool`s with Pydantic input schemas, created in
   `agent/tools.py` and bound to the model with `bind_tools`. Their descriptions are prompt
   files.
@@ -170,7 +173,7 @@ hits. Retrieval results: [docs/research/retrieval-eval.md](docs/research/retriev
 | Path | Contents |
 | --- | --- |
 | `src/main.py` | Entry point for `python src/main.py`; the same as the `fin-assist` command |
-| `src/fin_assist/cli.py` | Commands: `chat`, `ask`, `doctor`, `parse`, `index`, `search`, `eval-retrieval` |
+| `src/fin_assist/cli.py` | Commands: `chat`, `ask`, `doctor`, `parse`, `index`, `search`, `eval-retrieval`, `eval-answers` |
 | `src/fin_assist/agent/` | The agent: `graph.py`, `tools.py`, `calculate.py`, `citations.py`, `session.py`, `tracing.py`, `prompts/` |
 | `src/fin_assist/ingest/` | Parsing the 10-K: sections, pages, risk factors, tables, cross-references, chunks |
 | `src/fin_assist/retrieval/`, `store/` | Hybrid search, cross-reference expansion, the Postgres schema and repository |
@@ -184,15 +187,19 @@ hits. Retrieval results: [docs/research/retrieval-eval.md](docs/research/retriev
 With `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` in `.env`, every question is a trace in
 [Langfuse](https://langfuse.com): the plan, each model call with its prompts, tokens and cost,
 each tool call with its result, and the final status as a tag. A `chat` session is one
-Langfuse session. The link to the trace is printed after each answer. Without the keys,
-nothing is sent; with them, the questions, prompts and tool results go to the Langfuse server.
+Langfuse session. The link to the trace is printed after each answer. With them, the questions,
+prompts and tool results go to the Langfuse server.
+
+Tracing needs no account to run the project: leave the keys unset (as `.env.example` does) and
+nothing is sent, no client is created, and `doctor` reports "keys not set; tracing is off".
+Logging with `--verbose` shows the agent's steps locally instead.
 
 ## Configuration
 
 | Variable | Meaning |
 | --- | --- |
 | `LLM_PROVIDER` | `bedrock` (default) or `anthropic` |
-| `LLM_MODEL` | Optional; default Claude Sonnet 4.6 for the chosen provider |
+| `LLM_MODEL` | Optional; default `claude-haiku-5-5` on the Anthropic API, `moonshotai.kimi-k2.5` on Bedrock |
 | `AWS_REGION` | Bedrock region |
 | `AWS_PROFILE` | Optional named AWS profile; without it the standard AWS chain is used |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Optional explicit keys, set both; `AWS_SESSION_TOKEN` too for temporary keys |
@@ -205,6 +212,7 @@ nothing is sent; with them, the questions, prompts and tool results go to the La
 | `EMBEDDING_QUERY_INSTRUCTION` | Prefix questions with the model's search instruction; default `true` |
 | `RETRIEVAL_TOP_K`, `RETRIEVAL_CANDIDATES`, `RRF_K` | Search: hits returned (8), candidates per list (40), fusion constant (60) |
 | `LLM_MAX_TOKENS` | Longest answer, in tokens; default 4096 |
+| `LLM_TEMPERATURE` | Unset: 0, or none for models that refuse one (Claude Haiku 5.5); `default` always sends none |
 | `PLANNING_ENABLED` | Plan each question before answering; default `true` |
 | `AGENT_TOOL_ROUNDS` | Model turns per question that may call tools; default 6 |
 | `HISTORY_TURNS` | Earlier turns of a `chat` session the model sees; default 5 |
@@ -215,7 +223,7 @@ nothing is sent; with them, the questions, prompts and tool results go to the La
 | Package | Used for | Why this one |
 | --- | --- | --- |
 | `langgraph` | The agent graph | Explicit nodes and routing that can be tested with a fake model; checkpointed state for conversations ([ADR 0007](docs/adr/0007-langgraph-agent-orchestration.md)) |
-| `langchain-aws`, `langchain-anthropic`, `langchain-core` | Claude as a chat model, tools | One interface for Bedrock and the Anthropic API, with tool binding and structured output ([ADR 0001](docs/adr/0001-claude-through-the-anthropic-sdk.md)) |
+| `langchain-aws`, `langchain-anthropic`, `langchain-core` | The chat model, tools | One interface for Bedrock and the Anthropic API, with tool binding and structured output ([ADR 0001](docs/adr/0001-claude-through-the-anthropic-sdk.md)) |
 | `anthropic`, `botocore` | Provider errors | The exception types that end a question as `failed` with its reason |
 | `edgartools` | Parsing the 10-K | Understands SEC filings: Items, tables, inline XBRL facts; works offline ([ADR 0006](docs/adr/0006-edgartools-behind-an-adapter.md)) |
 | `fastembed` | Embeddings | A small local model (`bge-small-en-v1.5`, ONNX): no GPU, no API key ([ADR 0008](docs/adr/0008-local-embeddings.md)) |
@@ -235,8 +243,9 @@ Development: `ruff` (lint and format), `pyright` (strict), `pytest`. The locked 
   cited calculation; it does not check that a reason or a name is what the source says.
 - Web figures can be traced to the page they came from but are not verified; the model may pick
   an aggregator over a company's own filing.
-- Answers are not evaluated automatically against a reference set yet; retrieval is
-  ([results](docs/research/retrieval-eval.md)).
+- The answer evaluation is small (9 questions) and checked by code: figures, cited sections,
+  tools, status. It does not judge the reasons an answer gives, and web figures are checked only
+  for a cited source ([model comparison](docs/research/model-eval.md)).
 - Conversations live in memory and end with the process.
 - More: [docs/architecture.md](docs/architecture.md#known-limits).
 
@@ -253,6 +262,8 @@ make check              # lint, pyright, requirements check, tests: what CI runs
 make test-unit          # fast, no services
 make test               # everything except evals
 make eval-retrieval     # search metrics on the indexed filing (local, free)
+make eval-answers MODELS="haiku-5.5-anthropic"   # answer checks per model; calls the model
+make eval-answers       # rebuild the comparison report from the saved runs (free)
 ```
 
 Tests live in `tests/unit`, `tests/integration`, `tests/eval` and `tests/e2e`; the folder sets

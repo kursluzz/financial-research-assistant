@@ -8,10 +8,11 @@ thread, so each question sees the earlier turns; nothing is kept after the proce
 """
 
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.runnables import RunnableConfig
 
 from fin_assist.agent.citations import cited_ids
@@ -52,6 +53,7 @@ class Session:
         tracer: Tracer | None = None,
     ) -> None:
         self.graph = graph
+        self.tool_rounds = tool_rounds
         self.thread_id = thread_id or str(uuid.uuid4())
         self.tracer: Tracer = tracer or NoTracer()
         self.config: RunnableConfig = {
@@ -63,10 +65,21 @@ class Session:
             "max_concurrency": 1,
         }
 
-    def ask(self, question: str, on_update: OnUpdate | None = None) -> TurnResult:
-        """Run one turn and return how it ended."""
+    def ask(
+        self,
+        question: str,
+        on_update: OnUpdate | None = None,
+        *,
+        callbacks: Sequence[BaseCallbackHandler] = (),
+    ) -> TurnResult:
+        """Run one turn and return how it ended.
+
+        `callbacks` are LangChain callback handlers for this turn, next to the tracer's; the
+        answer evaluation counts tokens with one.
+        """
         with self.tracer.turn(question, self.thread_id) as trace:
-            config: RunnableConfig = {**self.config, "callbacks": list(trace.callbacks)}
+            handlers = [*trace.callbacks, *callbacks]
+            config: RunnableConfig = {**self.config, "callbacks": handlers}
             for chunk in self.graph.stream(new_turn(question), config, stream_mode="updates"):
                 if on_update is not None:
                     for node, update in chunk.items():

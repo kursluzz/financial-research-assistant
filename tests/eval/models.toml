@@ -1,0 +1,221 @@
+# Models for `fin-assist eval-answers`: each runs the same agent, prompts and tools.
+#
+# Prices are list prices in USD per million tokens, on demand, without prompt caching or batch
+# discounts. Bedrock prices are for us-east-1 (global cross-region profile where the model id
+# starts with "global."), read from the AWS Price List API; Anthropic API prices from the
+# Anthropic pricing page (Claude Haiku 5.5: prompts up to 100K tokens, which every call here is).
+prices = "list prices in USD per million tokens, on demand, read 2026-12-23 (AWS Price List API, us-east-1; Anthropic pricing page)."
+
+[[model]]
+name = "sonnet-4.6-bedrock"
+label = "Claude Sonnet 4.6"
+provider = "bedrock"
+model = "global.anthropic.claude-sonnet-4-6"
+input_price = 3.00
+output_price = 15.00
+baseline = true
+notes = "The current default."
+
+[[model]]
+name = "haiku-5.5-anthropic"
+label = "Claude Haiku 5.5"
+provider = "anthropic"
+model = "claude-haiku-5-5"
+input_price = 0.10
+output_price = 0.50
+temperature = "default"
+notes = "Anthropic API: not yet enabled for this Bedrock account. Refuses temperature; adaptive thinking is on by default."
+
+[[model]]
+name = "nova-2-lite"
+label = "Amazon Nova 2 Lite"
+provider = "bedrock"
+model = "global.amazon.nova-2-lite-v1:0"
+input_price = 0.30
+output_price = 2.50
+
+[[model]]
+name = "nova-pro"
+label = "Amazon Nova Pro"
+provider = "bedrock"
+model = "us.amazon.nova-pro-v1:0"
+input_price = 0.80
+output_price = 3.20
+
+[[model]]
+name = "deepseek-v3.2"
+label = "DeepSeek V3.2"
+provider = "bedrock"
+model = "deepseek.v3.2"
+input_price = 0.62
+output_price = 1.85
+
+[[model]]
+name = "kimi-k2.5"
+label = "Kimi K2.5"
+provider = "bedrock"
+model = "moonshotai.kimi-k2.5"
+input_price = 0.60
+output_price = 3.00
+
+[[model]]
+name = "minimax-m2.5"
+label = "MiniMax M2.5"
+provider = "bedrock"
+model = "minimax.minimax-m2.5"
+input_price = 0.30
+output_price = 1.20
+
+[[model]]
+name = "gpt-oss-120b"
+label = "gpt-oss-120b"
+provider = "bedrock"
+model = "openai.gpt-oss-120b-1:0"
+input_price = 0.15
+output_price = 0.60
+
+[[model]]
+name = "mistral-large-3"
+label = "Mistral Large 3"
+provider = "bedrock"
+model = "mistral.mistral-large-3-675b-instruct"
+input_price = 0.50
+output_price = 1.50
+
+[[model]]
+name = "ministral-3-14b"
+label = "Ministral 3 14B"
+provider = "bedrock"
+model = "mistral.ministral-3-14b-instruct"
+input_price = 0.20
+output_price = 0.20
+
+[[model]]
+name = "ministral-3-8b"
+label = "Ministral 3 8B"
+provider = "bedrock"
+model = "mistral.ministral-3-8b-instruct"
+input_price = 0.15
+output_price = 0.15
+
+[[model]]
+name = "ministral-3-3b"
+label = "Ministral 3 3B"
+provider = "bedrock"
+model = "mistral.ministral-3-3b-instruct"
+input_price = 0.10
+output_price = 0.10
+
+[[model]]
+name = "glm-4.7-flash"
+label = "GLM 4.7 Flash"
+provider = "bedrock"
+model = "zai.glm-4.7-flash"
+input_price = 0.07
+output_price = 0.40
+
+[[model]]
+name = "nemotron-nano-9b-v2"
+label = "Nemotron Nano 9B v2"
+provider = "bedrock"
+model = "nvidia.nemotron-nano-9b-v2"
+input_price = 0.06
+output_price = 0.23
+
+[[model]]
+name = "gemma-3-12b"
+label = "Gemma 3 12B"
+provider = "bedrock"
+model = "google.gemma-3-12b-it"
+input_price = 0.09
+output_price = 0.29
+notes = "Calls a tool only when forced to; the agent lets the model choose."
+
+[[model]]
+name = "qwen3-next-80b"
+label = "Qwen3 Next 80B A3B"
+provider = "bedrock"
+model = "qwen.qwen3-next-80b-a3b"
+input_price = 0.15
+output_price = 1.20
+notes = "Not in the AWS Price List API on 2026-12-23; price from the Bedrock pricing page."
+
+[[model]]
+name = "minimax-m2.1"
+label = "MiniMax M2.1"
+provider = "bedrock"
+model = "minimax.minimax-m2.1"
+input_price = 0.30
+output_price = 1.20
+
+[[model]]
+name = "qwen3-next-80b-no-plan"
+label = "Qwen3 Next 80B A3B, no plan"
+provider = "bedrock"
+model = "qwen.qwen3-next-80b-a3b"
+input_price = 0.15
+output_price = 1.20
+planning = false
+
+[[model]]
+name = "minimax-m2.1-no-plan"
+label = "MiniMax M2.1, no plan"
+provider = "bedrock"
+model = "minimax.minimax-m2.1"
+input_price = 0.30
+output_price = 1.20
+planning = false
+
+[[model]]
+name = "gemma-3-12b-no-plan"
+label = "Gemma 3 12B, no plan"
+provider = "bedrock"
+model = "google.gemma-3-12b-it"
+input_price = 0.09
+output_price = 0.29
+planning = false
+
+[[model]]
+name = "nemotron-nano-9b-v2-no-plan"
+label = "Nemotron Nano 9B v2, no plan"
+provider = "bedrock"
+model = "nvidia.nemotron-nano-9b-v2"
+input_price = 0.06
+output_price = 0.23
+planning = false
+
+[[model]]
+name = "ministral-3-14b-no-plan"
+label = "Ministral 3 14B, no plan"
+provider = "bedrock"
+model = "mistral.ministral-3-14b-instruct"
+input_price = 0.20
+output_price = 0.20
+planning = false
+
+[[model]]
+name = "glm-4.7-flash-no-plan"
+label = "GLM 4.7 Flash, no plan"
+provider = "bedrock"
+model = "zai.glm-4.7-flash"
+input_price = 0.07
+output_price = 0.40
+planning = false
+
+[[model]]
+name = "kimi-k2.5-no-plan"
+label = "Kimi K2.5, no plan"
+provider = "bedrock"
+model = "moonshotai.kimi-k2.5"
+input_price = 0.60
+output_price = 3.00
+planning = false
+
+[[model]]
+name = "haiku-5.5-anthropic-no-plan"
+label = "Claude Haiku 5.5, no plan"
+provider = "anthropic"
+model = "claude-haiku-5-5"
+input_price = 0.10
+output_price = 0.50
+planning = false

@@ -1,0 +1,445 @@
+{
+  "candidate": {
+    "name": "glm-4.7-flash",
+    "label": "GLM 4.7 Flash",
+    "provider": "bedrock",
+    "model": "zai.glm-4.7-flash",
+    "input_price": 0.07,
+    "output_price": 0.4,
+    "temperature": null,
+    "baseline": false,
+    "notes": ""
+  },
+  "date": "2026-12-23",
+  "runs": [
+    {
+      "question": "risks-and-rnd",
+      "status": "partial",
+      "answer": "**Top 3 risk factors**\n\n1. **Macroeconomic and Industry Risks** – The Company’s operations and performance depend significantly on global and regional economic conditions, including slow growth or recession, high unemployment, inflation, tighter credit, higher interest rates, and currency fluctuations, which can adversely impact consumer confidence and spending and materially affect demand for the Company’s products and services [S6].\n\n2. **Business Risks – Cybersecurity incidents** – The Company experiences cybersecurity incidents and inadvertent losses and unauthorized access to or releases of confidential information, including personal information. The rapid advancement and widespread dissemination of artificial intelligence technologies significantly increases the risks associated with cybersecurity attacks, and the Company is at a relatively greater risk of being targeted because of its high profile and the value of the confidential information it creates, owns, manages, stores and processes [S5].\n\n3. **Business Risks – Investment in new business strategies, commercial relationships and acquisitions** – The Company has invested, and in the future may invest, in new business strategies, commercial relationships and acquisitions. Such endeavors may involve significant risks and uncertainties, including diversion of management’s efforts from current operations, greater-than-expected liabilities and expenses, economic, political, legal and regulatory challenges associated with operating in new businesses, regions or countries, inadequate return on capital, potential impairment of tangible and intangible assets, and significant write-offs. The Company has made significant investments in artificial intelligence technologies, infrastructure and personnel, and there are significant risks involved in developing and deploying artificial intelligence that may not enhance the Company’s products or services or be beneficial or profitable for its business [S3].\n\n**R&D as a percentage of total revenue**\n\nApple’s research and development expense was $45,765 million and total net sales were $478,834 million for fiscal 2026, which is **9.6% of total revenue** [C1].\n\n**Calculation**\n\n- R&D as a percentage of total revenue: (45,765 / 478,834) × 100 = 9.6% [C1]",
+      "checks": {
+        "status": false,
+        "figures": true,
+        "sections": true,
+        "tools": true
+      },
+      "input_tokens": 26142,
+      "output_tokens": 947,
+      "cost": 0.0022087400000000003,
+      "seconds": 6.8,
+      "tool_calls": [
+        "document_qa",
+        "document_qa"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "[C1] is not a calculation of this turn. Compute the figure with calculate and cite the [C#] it returns.",
+        "'$45,765 million' is not stated in [C1] and is not the result of a cited calculation, in: \"Apple’s research and development expense was $45,765 million and total net sales were $478,834 million for fiscal 2026, which is **9.6% of total revenue** [C1].\". Cite the source that states it, or compute it with calculate and cite the [C#].",
+        "'$478,834 million' is not stated in [C1] and is not the result of a cited calculation, in: \"Apple’s research and development expense was $45,765 million and total net sales were $478,834 million for fiscal 2026, which is **9.6% of total revenue** [C1].\". Cite the source that states it, or compute it with calculate and cite the [C#].",
+        "'9.6%' is not stated in [C1] and is not the result of a cited calculation, in: \"Apple’s research and development expense was $45,765 million and total net sales were $478,834 million for fiscal 2026, which is **9.6% of total revenue** [C1].\". Cite the source that states it, or compute it with calculate and cite the [C#].",
+        "'45,765' is not stated in [C1] and is not the result of a cited calculation, in: \"- R&D as a percentage of total revenue: (45,765 / 478,834) × 100 = 9.6% [C1]\". Cite the source that states it, or compute it with calculate and cite the [C#].",
+        "'478,834' is not stated in [C1] and is not the result of a cited calculation, in: \"- R&D as a percentage of total revenue: (45,765 / 478,834) × 100 = 9.6% [C1]\". Cite the source that states it, or compute it with calculate and cite the [C#].",
+        "'9.6%' is not stated in [C1] and is not the result of a cited calculation, in: \"- R&D as a percentage of total revenue: (45,765 / 478,834) × 100 = 9.6% [C1]\". Cite the source that states it, or compute it with calculate and cite the [C#]."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/93bf4c233723333f7af949b3fc4a0f15",
+      "throttled": 0
+    },
+    {
+      "question": "gross-margin-vs-microsoft",
+      "status": "answered",
+      "answer": "Apple’s total gross margin was 48.8% in fiscal 2026, while Microsoft’s gross margin was 67.7% over the 12 months ended September 30, 2026 [S25][S31]. Microsoft’s margin is about 18.9 percentage points higher than Apple’s [C1].\n\nApple cites several factors that can pressure its gross margins:\n\n- **Cost pressures:** Industry-wide supply constraints and rising costs for key components such as advanced semiconductors, memory, and storage [S4].\n- **Pricing pressures:** Product pricing pressures and pricing actions the Company takes in response to such pressures [S4].\n- **Competition and demand:** Increased competition and the Company’s ability to stimulate demand for certain products and services [S4].\n- **Product mix and life cycles:** Shifts in the mix of products and services, compressed product life cycles, and the introduction of new products or services with lower profit margins [S4].\n- **Manufacturing and content costs:** Potential increases in the cost of outside manufacturing services, and developing, acquiring, and delivering content for its services [S4].\n- **Foreign exchange rates:** Fluctuations in foreign exchange rates can adversely affect gross margins on products sold in foreign countries and on products that include components from foreign suppliers [S30].\n- **Macroeconomic factors:** Inflation and other macroeconomic pressures [S4].\n- **Tariffs and trade restrictions:** The imposition of new or increased tariffs and other trade restrictions, and retaliatory actions in response [S4].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "sections": true,
+        "web source": true,
+        "tools": true
+      },
+      "input_tokens": 38048,
+      "output_tokens": 886,
+      "cost": 0.0030177600000000004,
+      "seconds": 9.0,
+      "tool_calls": [
+        "document_qa",
+        "web_search",
+        "calculate",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/b47b8ff03fee902e60737dd292a45281",
+      "throttled": 0
+    },
+    {
+      "question": "net-sales",
+      "status": "answered",
+      "answer": "Apple's total net sales for fiscal 2026 were $478,834 million, or $478.8 billion [S14][S20][S22].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 10824,
+      "output_tokens": 126,
+      "cost": 0.0008080800000000001,
+      "seconds": 1.9,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/0c8452de2f327c10cda62cf4df74b6d3",
+      "throttled": 0
+    },
+    {
+      "question": "diluted-eps",
+      "status": "answered",
+      "answer": "Apple's diluted earnings per share were $8.98 in fiscal 2026 and $7.46 in fiscal 2025 [S40][S14].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 10008,
+      "output_tokens": 169,
+      "cost": 0.00076816,
+      "seconds": 2.2,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/0006fd39781c54e4bfce3c2845908e21",
+      "throttled": 0
+    },
+    {
+      "question": "services-growth",
+      "status": "answered",
+      "answer": "Apple's Services net sales grew by 12.96% in fiscal 2026 compared with fiscal 2025, from $109.16 billion to $123.30 billion [S14][C2].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 17564,
+      "output_tokens": 233,
+      "cost": 0.0013226800000000001,
+      "seconds": 3.0,
+      "tool_calls": [
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/8fd666b4d71d4f88331b64967e20179f",
+      "throttled": 0
+    },
+    {
+      "question": "greater-china",
+      "status": "answered",
+      "answer": "Apple's net sales in Greater China increased by 27.96% in fiscal 2026 compared with fiscal 2025, from $64.38 billion in fiscal 2025 to $82.38 billion in fiscal 2026 [S22][C3].",
+      "checks": {
+        "status": true,
+        "figures": false,
+        "tools": true
+      },
+      "input_tokens": 19652,
+      "output_tokens": 263,
+      "cost": 0.0014808400000000002,
+      "seconds": 2.8,
+      "tool_calls": [
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/ec0c7cb51c1d7758a99b1dd32d60bc72",
+      "throttled": 0
+    },
+    {
+      "question": "employees",
+      "status": "answered",
+      "answer": "Apple had about 167,000 full-time equivalent employees at the end of fiscal 2026 [S74][S75].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "sections": false,
+        "tools": true
+      },
+      "input_tokens": 102945,
+      "output_tokens": 215,
+      "cost": 0.007292150000000001,
+      "seconds": 12.6,
+      "tool_calls": [
+        "document_qa",
+        "document_qa",
+        "document_qa",
+        "document_qa",
+        "web_search"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/62b2b3738a1b17031391baefbb7adaa8",
+      "throttled": 0
+    },
+    {
+      "question": "not-in-the-filing",
+      "status": "partial",
+      "answer": "Apple did not report any revenue from Antarctica in fiscal 2026. The company's Form 10-K for fiscal 2026 (the year ended September 26, 2026) does not include any geographic or regional breakdown of revenue, and no such information is available in the filing.",
+      "checks": {
+        "status": true,
+        "tools": false,
+        "not found": true
+      },
+      "input_tokens": 12468,
+      "output_tokens": 144,
+      "cost": 0.0009303600000000001,
+      "seconds": 4.9,
+      "tool_calls": [
+        "web_search"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "The answer cites none of the sources found. Cite the source of each statement taken from them."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/fd897b1efb8f248e22c1a6f4e73678ff",
+      "throttled": 0
+    },
+    {
+      "question": "stock-price",
+      "status": "answered",
+      "answer": "Apple's current stock price is approximately $341.01 per share as of December 23, 2026, based on the post-market price reported by Yahoo Finance [S85].",
+      "checks": {
+        "status": true,
+        "web source": true,
+        "tools": true
+      },
+      "input_tokens": 11002,
+      "output_tokens": 141,
+      "cost": 0.0008265400000000001,
+      "seconds": 5.0,
+      "tool_calls": [
+        "web_search",
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/430965d6e82907e9ed7efab2e1f30063",
+      "throttled": 0
+    },
+    {
+      "question": "risks-and-rnd",
+      "status": "partial",
+      "answer": "**Top 3 risk factors**\n\n1. **Macroeconomic and Industry Risks** – The Company’s operations and performance depend significantly on global and regional economic conditions, including slow growth or recession, high unemployment, inflation, tighter credit, higher interest rates, and currency fluctuations, which can adversely impact consumer confidence and spending and materially affect demand for the Company’s products and services [S6].\n\n2. **Business Risks – Cybersecurity incidents** – The Company experiences cybersecurity incidents and inadvertent losses and unauthorized access to or releases of confidential information, including personal information. The rapid advancement and widespread dissemination of artificial intelligence technologies significantly increases the risks associated with cybersecurity attacks, and the Company is at a relatively greater risk of being targeted because of its high profile and the value of the confidential information it creates, owns, manages, stores and processes [S5].\n\n3. **Business Risks – Investment in new business strategies, commercial relationships and acquisitions** – The Company has invested, and in the future may invest, in new business strategies, commercial relationships and acquisitions. Such endeavors may involve significant risks and uncertainties, including diversion of management’s efforts from current operations, greater-than-expected liabilities and expenses, economic, political, legal and regulatory challenges associated with operating in new businesses, regions or countries, inadequate return on capital, potential impairment of tangible and intangible assets, and significant write-offs. For example, the Company has made significant investments in artificial intelligence technologies, infrastructure and personnel, and there are significant risks involved in developing and deploying artificial intelligence that may not enhance the Company’s products or services or be beneficial or profitable for its business [S3].\n\n**R&D as a percentage of total revenue**\n\nApple’s research and development expense was $45,765 million and total net sales were $478,834 million for fiscal 2026, which is **9.6% of total revenue** [C1].\n\n**Calculation**\n\n- R&D as a percentage of total revenue: (45,765 / 478,834) × 100 = 9.6% [C1]",
+      "checks": {
+        "status": false,
+        "figures": true,
+        "sections": true,
+        "tools": true
+      },
+      "input_tokens": 26148,
+      "output_tokens": 953,
+      "cost": 0.0022115600000000004,
+      "seconds": 6.1,
+      "tool_calls": [
+        "document_qa",
+        "document_qa"
+      ],
+      "corrections": 1,
+      "warnings": [
+        "[C1] is not a calculation of this turn. Compute the figure with calculate and cite the [C#] it returns.",
+        "'$45,765 million' is not stated in [C1] and is not the result of a cited calculation, in: \"Apple’s research and development expense was $45,765 million and total net sales were $478,834 million for fiscal 2026, which is **9.6% of total revenue** [C1].\". Cite the source that states it, or compute it with calculate and cite the [C#].",
+        "'$478,834 million' is not stated in [C1] and is not the result of a cited calculation, in: \"Apple’s research and development expense was $45,765 million and total net sales were $478,834 million for fiscal 2026, which is **9.6% of total revenue** [C1].\". Cite the source that states it, or compute it with calculate and cite the [C#].",
+        "'9.6%' is not stated in [C1] and is not the result of a cited calculation, in: \"Apple’s research and development expense was $45,765 million and total net sales were $478,834 million for fiscal 2026, which is **9.6% of total revenue** [C1].\". Cite the source that states it, or compute it with calculate and cite the [C#].",
+        "'45,765' is not stated in [C1] and is not the result of a cited calculation, in: \"- R&D as a percentage of total revenue: (45,765 / 478,834) × 100 = 9.6% [C1]\". Cite the source that states it, or compute it with calculate and cite the [C#].",
+        "'478,834' is not stated in [C1] and is not the result of a cited calculation, in: \"- R&D as a percentage of total revenue: (45,765 / 478,834) × 100 = 9.6% [C1]\". Cite the source that states it, or compute it with calculate and cite the [C#].",
+        "'9.6%' is not stated in [C1] and is not the result of a cited calculation, in: \"- R&D as a percentage of total revenue: (45,765 / 478,834) × 100 = 9.6% [C1]\". Cite the source that states it, or compute it with calculate and cite the [C#]."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/91aa4f2b32be7f9e466f2ded07f7acad",
+      "throttled": 0
+    },
+    {
+      "question": "gross-margin-vs-microsoft",
+      "status": "answered",
+      "answer": "Apple’s total gross margin was 48.8% in fiscal 2026, while Microsoft’s gross margin was 67.9% for its fiscal year 2026 (ended June 30, 2026) [S25][S33]. Apple’s margin is about 19.1 percentage points lower than Microsoft’s [C4].\n\nApple cites several factors that can create downward pressure on its gross margins:\n\n- **Cost pressures:** Industry-wide supply constraints and rising costs for key components such as advanced semiconductors, memory, and storage [S4].\n- **Pricing actions:** Product pricing pressures and pricing actions the Company takes in response to such pressures [S4].\n- **Competition and demand:** Increased competition and the Company’s ability to stimulate demand for certain products and services [S4].\n- **Product mix and life cycles:** Shifts in the mix of products and services, compressed product life cycles, and the introduction of new products or services with lower profit margins [S4].\n- **Manufacturing and services:** Potential increases in the cost of outside manufacturing services, and developing, acquiring, and delivering content for its services [S4].\n- **Foreign exchange:** Fluctuations in foreign exchange rates, which can affect the U.S. dollar value of foreign currency-denominated sales and earnings, and may lead the Company to raise international pricing or incur losses on derivative instruments [S30].\n- **Macroeconomic factors:** Inflation and other macroeconomic pressures, and the imposition of new or increased tariffs and other trade restrictions [S4].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "sections": true,
+        "web source": true,
+        "tools": true
+      },
+      "input_tokens": 25988,
+      "output_tokens": 813,
+      "cost": 0.00214436,
+      "seconds": 8.4,
+      "tool_calls": [
+        "document_qa",
+        "web_search",
+        "calculate"
+      ],
+      "corrections": 1,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/b0bb17cf0b0a8413b29bf8528cc2c0bc",
+      "throttled": 0
+    },
+    {
+      "question": "net-sales",
+      "status": "answered",
+      "answer": "Apple's total net sales for fiscal 2026 were $478,834 million, or $478.8 billion [S14][S20][S22].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 10836,
+      "output_tokens": 132,
+      "cost": 0.00081132,
+      "seconds": 1.8,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/17d1ccc10d05639118d69ce21ee9f52b",
+      "throttled": 0
+    },
+    {
+      "question": "diluted-eps",
+      "status": "answered",
+      "answer": "Apple's diluted earnings per share were **$8.98** in fiscal 2026 and **$7.46** in fiscal 2025 [S40][S14].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 9992,
+      "output_tokens": 165,
+      "cost": 0.00076544,
+      "seconds": 1.9,
+      "tool_calls": [
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/db05406aaeb035142a6d64ddae89a51b",
+      "throttled": 0
+    },
+    {
+      "question": "services-growth",
+      "status": "answered",
+      "answer": "Apple's Services net sales grew by 12.96% in fiscal 2026 compared with fiscal 2025 [C5].",
+      "checks": {
+        "status": true,
+        "figures": true,
+        "tools": true
+      },
+      "input_tokens": 17582,
+      "output_tokens": 223,
+      "cost": 0.0013199400000000001,
+      "seconds": 2.9,
+      "tool_calls": [
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/9a338136931b640b3574fcd67dba0dbb",
+      "throttled": 0
+    },
+    {
+      "question": "greater-china",
+      "status": "answered",
+      "answer": "Apple's net sales in Greater China increased by 27.96% in fiscal 2026 compared with fiscal 2025, from $64.38 billion to $82.38 billion [S22][C6].",
+      "checks": {
+        "status": true,
+        "figures": false,
+        "tools": true
+      },
+      "input_tokens": 18005,
+      "output_tokens": 200,
+      "cost": 0.0013403500000000001,
+      "seconds": 2.7,
+      "tool_calls": [
+        "document_qa",
+        "calculate"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/1f2774fbfc01c5f2bfff7642515dd24c",
+      "throttled": 0
+    },
+    {
+      "question": "employees",
+      "status": "exhausted",
+      "answer": null,
+      "checks": {
+        "status": false,
+        "figures": false,
+        "sections": false,
+        "tools": true
+      },
+      "input_tokens": 90098,
+      "output_tokens": 270,
+      "cost": 0.0064148600000000005,
+      "seconds": 6.9,
+      "tool_calls": [
+        "document_qa",
+        "document_qa",
+        "document_qa",
+        "document_qa",
+        "document_qa",
+        "document_qa",
+        "document_qa"
+      ],
+      "corrections": 0,
+      "warnings": [
+        "The tool budget (6 rounds) was used up before an answer was written."
+      ],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/33d6335587d5e14a958981076734e24f",
+      "throttled": 0
+    },
+    {
+      "question": "not-in-the-filing",
+      "status": "answered",
+      "answer": "Apple did not report any revenue from Antarctica in fiscal 2026. The company’s Form 10-K for fiscal 2026 (the year ended September 26, 2026) does not include any geographic or regional breakdowns that would show sales in Antarctica, and the filing’s revenue disclosures cover its worldwide operations without reference to Antarctica [S112].",
+      "checks": {
+        "status": true,
+        "tools": true,
+        "not found": true
+      },
+      "input_tokens": 21033,
+      "output_tokens": 184,
+      "cost": 0.0015459100000000002,
+      "seconds": 3.2,
+      "tool_calls": [
+        "web_search",
+        "document_qa"
+      ],
+      "corrections": 1,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/9e8ed9abd14b3df4784e044dac13f290",
+      "throttled": 0
+    },
+    {
+      "question": "stock-price",
+      "status": "answered",
+      "answer": "Apple's current stock price is approximately $341.01 per share as of December 23, 2026, based on the post-market price reported by Yahoo Finance [S85].",
+      "checks": {
+        "status": true,
+        "web source": true,
+        "tools": true
+      },
+      "input_tokens": 8950,
+      "output_tokens": 119,
+      "cost": 0.0006741000000000002,
+      "seconds": 2.0,
+      "tool_calls": [
+        "web_search"
+      ],
+      "corrections": 0,
+      "warnings": [],
+      "trace_url": "https://cloud.langfuse.com/project/cmxz66ft60006ad0j01it2mxs/traces/4138f52eab63f55ef5a7f1c6acf131ce",
+      "throttled": 0
+    }
+  ]
+}

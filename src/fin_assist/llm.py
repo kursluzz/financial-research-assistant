@@ -6,6 +6,8 @@ SDK's on the Anthropic API. What is still raised after them is a provider error
 (`PROVIDER_ERRORS`), and the agent ends the turn as `failed`.
 """
 
+from typing import Literal
+
 import anthropic
 import botocore.exceptions
 from botocore.config import Config
@@ -28,9 +30,51 @@ PROVIDER_ERRORS: tuple[type[Exception], ...] = (
 _BEDROCK_CONFIG = Config(retries={"mode": "standard", "max_attempts": 3}, read_timeout=120)
 _ANTHROPIC_RETRIES = 2
 
+# Models that answer HTTP 400 to a temperature: the Claude 5 generation on the Anthropic API and
+# on Bedrock, and Kimi K3 on Bedrock. Matched as part of the model id.
+_NO_TEMPERATURE = (
+    "claude-haiku-5",
+    "claude-sonnet-5",
+    "claude-opus-5",
+    "claude-fable-5",
+    "claude-mythos-5",
+    "kimi-k3",
+)
+
+
+# Bedrock models that obey a forced tool choice, checked with a Converse call on 2026-12-23.
+# langchain-aws forces a tool only for the families it lists (Claude, Nova, Mistral Large, GLM,
+# DeepSeek); for any other model it sends none, so the planner's structured-output call is a
+# suggestion, and a model may answer it by calling a tool from the prompt instead of the plan.
+_FORCED_TOOL_CHOICE = (
+    "moonshotai.kimi-k2",
+    "minimax.",
+    "openai.gpt-oss",
+    "mistral.",
+    "qwen.",
+    "google.gemma",
+    "nvidia.nemotron",
+)
+
+
+def tool_choices(model: str) -> tuple[Literal["auto", "any", "tool"], ...] | None:
+    """The tool choices to declare for a Bedrock model, or None to keep langchain-aws's own."""
+    if any(family in model for family in _FORCED_TOOL_CHOICE):
+        return ("auto", "any", "tool")
+    return None
+
+
+def temperature(settings: Settings) -> float | None:
+    """LLM_TEMPERATURE; unset, 0 for a model that takes one and None (send none) otherwise."""
+    if settings.llm_temperature == "default":
+        return None
+    if settings.llm_temperature is not None:
+        return settings.llm_temperature
+    return None if any(name in settings.model for name in _NO_TEMPERATURE) else 0.0
+
 
 def make_chat_model(settings: Settings) -> BaseChatModel:
-    """The chat model of the configured provider, at temperature 0."""
+    """The chat model of the configured provider, at its temperature (see `temperature`)."""
     if settings.llm_provider == "anthropic":
         api_key = secret(settings.anthropic_api_key)
         if api_key is None:
@@ -38,7 +82,7 @@ def make_chat_model(settings: Settings) -> BaseChatModel:
         return ChatAnthropic(
             model_name=settings.model,
             api_key=settings.anthropic_api_key,  # pyright: ignore[reportArgumentType]
-            temperature=0,
+            temperature=temperature(settings),
             max_tokens_to_sample=settings.llm_max_tokens,
             max_retries=_ANTHROPIC_RETRIES,
             timeout=None,
@@ -51,8 +95,9 @@ def make_chat_model(settings: Settings) -> BaseChatModel:
         aws_access_key_id=settings.aws_access_key_id,
         aws_secret_access_key=settings.aws_secret_access_key,
         aws_session_token=settings.aws_session_token,
-        temperature=0,
+        temperature=temperature(settings),
         max_tokens=settings.llm_max_tokens,
+        supports_tool_choice_values=tool_choices(settings.model),
         config=_BEDROCK_CONFIG,
     )
 

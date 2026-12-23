@@ -10,7 +10,7 @@ the [ADRs](adr/README.md) and only linked here.
 | [Provider spike](#provider-spike) | completed |
 | [M2. Retrieval](#m2-retrieval) | completed |
 | [M3. Agent](#m3-agent) | completed |
-| [M4. Evaluation and operations](#m4-evaluation-and-operations) | partly done: tracing |
+| [M4. Evaluation and operations](#m4-evaluation-and-operations) | partly done: tracing, answer evaluation per model |
 | [M5. Documentation](#m5-documentation) | completed |
 
 ## M0. Scaffold
@@ -98,9 +98,12 @@ the [ADRs](adr/README.md) and only linked here.
 - **Done:** tracing in Langfuse, optional, one trace per question with the graph's steps, token
   cost and status ([architecture](architecture.md#logging-and-tracing)); logging with
   `--verbose`.
-- **Not done:** answer evaluations. The example outputs
-  ([examples](examples/README.md)) and the end-to-end tests with a scripted model cover the two
-  example questions in the meantime.
+- **Done:** the answer evaluation, `fin-assist eval-answers`: 9 questions with known answers,
+  checked by code (status, figures, cited sections, tools, a cited web source, "not reported"),
+  with token cost and time per answer, run on Claude Sonnet 4.6 and 16 cheaper models, with
+  planning on and, for eight of them, off ([model comparison](research/model-eval.md)); the
+  default models come from it ([ADR 0010](adr/0010-default-models-from-the-answer-evaluation.md)).
+- **Not done:** a model-graded check of the reasons and wording of answers.
 - **Depends on:** M3.
 
 ## M5. Documentation

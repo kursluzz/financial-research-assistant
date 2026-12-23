@@ -113,3 +113,17 @@ def test_a_session_runs_unchanged_with_the_langfuse_tracer() -> None:
     tracer = LangfuseTracer(client, "pk-lf-test", name="ask", metadata={"model": "scripted"})
     result = chat_session(tracer).ask("What was R&D?")
     assert (result.status, result.answer) == ("answered", "R&D was $45,765 million [S1].")
+
+
+def test_extra_callbacks_see_the_turn_next_to_the_tracer_s() -> None:
+    tracer = RecordingTracer()
+    extra = NodeRecorder()
+    chat_session(tracer).ask("What was R&D?", callbacks=[extra])
+    assert {"agent", "tools", "validate", "finalize"} <= set(extra.runs)
+    assert {"agent", "tools", "validate", "finalize"} <= set(tracer.handler.runs)
+
+
+def test_without_tracing_a_turn_answers_and_has_no_trace_link() -> None:
+    result = chat_session(None).ask("What was R&D?")
+    assert (result.status, result.answer) == ("answered", "R&D was $45,765 million [S1].")
+    assert result.trace_url is None

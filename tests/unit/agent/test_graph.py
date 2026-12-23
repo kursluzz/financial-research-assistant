@@ -166,6 +166,24 @@ def test_an_invalid_plan_fails_the_turn() -> None:
     assert "the model's plan is not valid" in result.warnings[0]
 
 
+@pytest.mark.parametrize(
+    "reply",
+    [
+        asks(call("document_qa", query="net sales")),  # LangChain's parser refuses it
+        KeyError("document_qa"),  # how the langchain-aws parser refuses it
+    ],
+)
+def test_a_planner_reply_calling_a_tool_instead_of_planning_fails_the_turn(
+    reply: AIMessage | Exception,
+) -> None:
+    model, chat, _ = session(reply)
+    result = chat.ask(QUESTION)
+    assert (result.status, result.answer) == ("failed", None)
+    assert "the model's plan is not valid" in result.warnings[0]
+    assert "document_qa" in result.warnings[0]
+    assert len(model.calls) == 1
+
+
 def test_a_planner_reply_without_a_plan_fails_the_turn() -> None:
     _, chat, _ = session(says("I would search the filing."))
     result = chat.ask(QUESTION)
