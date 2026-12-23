@@ -95,11 +95,94 @@ answer ended `partial`, with the problem shown. So `make golden` can fail on a c
 installation about one run in eight; a second correction round was tried and made no
 difference, since none of those answers needed it.
 
+## Model judge
+
+The checks above are code: they find figures, citations, sections and tools. A claim without a
+figure (a reason, a name, a description of a risk) is only checked for having a citation, not
+for saying what the source says. A model judge covers that gap, in the evaluation only:
+
+- **What it is shown:** the question, the answer, and the full text of every source and
+  calculation the answer cites ([prompt](../../src/fin_assist/agent/prompts/judge.md),
+  [code](../../src/fin_assist/evals/judge.py)).
+- **What it decides:** for each claim, whether its cited sources support it (faithful when all
+  do), and whether the answer covers every part of the question (complete). Structured output,
+  a verdict and a one-sentence reason per claim; no 1-10 scores.
+- **Who judges:** two models from different families, neither the one answering: Claude
+  Sonnet 4.6 and Kimi K2.5, both on Bedrock, judging Claude Haiku 5.5's answers. Two judges
+  from different families make their mistakes less alike; where they disagree, the answer is
+  worth reading. Answers that cite nothing (greetings, refusals) are not judged.
+- **How it counts:** next to the code's checks, not in them. A verdict is a model's opinion and
+  can be wrong; it points at answers to read.
+
+```bash
+fin-assist eval-answers --model haiku-5.5-anthropic \
+  --judge sonnet-4.6-bedrock --judge kimi-k2.5 --results docs/research/answer-eval-judge
+```
+
+The 27 questions, once ([report](answer-eval-judge/report.md)): 27 of 27 passed the code's
+checks.
+
+| Judge | Faithful | Complete | Cost of judging |
+| --- | --- | --- | --- |
+| Claude Sonnet 4.6 | 22 of 23 | 23 of 23 | $0.32 |
+| Kimi K2.5 | 22 of 23 | 23 of 23 | $0.05 |
+
+The answers cost $0.10. The judges agree on 21 of the 23 answers. The two disagreements:
+
+- `market-cap-vs-equity`, flagged by Sonnet: "the ratio would be ... roughly 43 times" is a
+  figure the agent worked out itself and cites nothing for. The code's check does not see it:
+  a small whole number ("43") is not a figure to it, so that ordinary prose passes. Kimi
+  missed it. A finding the code cannot make; it is left open, since the check would have to
+  tell such a ratio from the ordinary numbers of prose.
+- `ipad-sales`, flagged by Kimi: it called "a decrease of 0.3%" unsupported because the cited
+  calculation is -0.34%. That is a judge error: the rules count a rounded figure as supported.
+
+**Seeded errors.** A real answer to the second example question, and three copies broken on
+purpose:
+
+| Answer | Sonnet 4.6 | Kimi K2.5 |
+| --- | --- | --- |
+| As written by Claude Haiku 5.5 | faithful, complete | faithful, complete |
+| A reason added that the 10-K does not give (a stronger yen) | not faithful | not faithful |
+| Microsoft renamed Alphabet in the comparison | not faithful, not complete | not faithful, not complete |
+| The part on the reasons cut | not complete | not complete |
+
+**What changed after the first runs.** An earlier run with Sonnet alone found two kinds of
+problem, and both were fixed:
+
+- *In the agent.* The system prompt told the agent to say that Apple's and Microsoft's fiscal
+  years end on different dates, and gave the dates; the agent then stated them without a
+  citation. The prompt now asks it to cite the sources that state each period, and in the run
+  above neither judge flags such a sentence.
+- *In the judge.* Sonnet listed some uncited claims as supported, against its rules, and in
+  another run flagged the same sentences. The rules now say plainly that a fact from the
+  sources with no citation is not supported, while a statement that something is not in the
+  filing, or could not be found, needs none. A first wording left that second part out, and
+  both judges then flagged caveats such as "Apple's 10-K does not contain share price data".
+
+The same runs showed a judge misreading units ($18.0 billion against a calculation of 18,001
+million), and replies that were not a valid verdict: the list of claims sent as a JSON string,
+a required field left out. The schema now reads such a string as the list, and an invalid
+verdict is asked for once more.
+
+In an earlier run, the code's check and the judge both caught a share count attributed to the
+10-K cover but cited to the table of registered securities; the agent could not fix it in its
+correction round, so the answer ended `partial` with the warning shown.
+
+**What this measures.** How often two models agree, and whether they catch errors put in on
+purpose; not agreement with a person. Each judged answer is also written to a sheet with its
+evidence and room for a person's label (`.eval/judge/<results>/<model>.by-<judge>.md`, and the
+judge's full input in a `.jsonl` next to it; not in the repository, since they quote web
+pages).
+
 ## Cost
 
 The runs on this page cost $1.71 ($1.23 for the 21 questions, $0.48 for the runs with the
 scope check); with the runs before the fixes and the golden repeats, the answer evaluation cost
 $4.53 on 2026-12-23.
+
+The judge's runs (five full runs while it was built, the seeded errors and single reruns) cost
+about $2.60.
 
 ## Run it
 
@@ -107,4 +190,6 @@ $4.53 on 2026-12-23.
 make golden                                         # GOLDEN_MODEL=kimi-k2.5 for Bedrock
 fin-assist eval-answers --model haiku-5.5-anthropic --repeats 2 --results docs/research/answer-eval
 fin-assist eval-answers --results docs/research/answer-eval   # rebuild the report only
+fin-assist eval-answers --model haiku-5.5-anthropic --judge sonnet-4.6-bedrock --judge kimi-k2.5 \
+  --results docs/research/answer-eval-judge
 ```

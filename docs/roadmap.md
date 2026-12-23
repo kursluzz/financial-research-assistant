@@ -10,7 +10,7 @@ the [ADRs](adr/README.md) and only linked here.
 | [Provider spike](#provider-spike) | completed |
 | [M2. Retrieval](#m2-retrieval) | completed |
 | [M3. Agent](#m3-agent) | completed |
-| [M4. Evaluation and operations](#m4-evaluation-and-operations) | completed; a model-graded check of answers is not done |
+| [M4. Evaluation and operations](#m4-evaluation-and-operations) | completed; the model judge's agreement with a person is not measured yet |
 | [M5. Documentation](#m5-documentation) | completed |
 
 ## M0. Scaffold
@@ -111,12 +111,19 @@ the [ADRs](adr/README.md) and only linked here.
 - **Done:** a scope check before the agent: off-topic questions and prompt injections are
   declined without tools, greetings answered without a plan, and no investment recommendation is
   given ([ADR 0011](adr/0011-scope-check-before-the-agent.md)); six evaluation questions check it.
+- **Done:** a model judge in the evaluation (`--judge`): each claim against the sources it
+  cites, and whether the answer covers the question; it caught three errors seeded into a real
+  answer, and two judges from different model families agree on 21 of 23 answers
+  ([model judge](research/answer-eval.md#model-judge)). It found one defect in the agent, fixed:
+  the system prompt gave the fiscal-year dates, so answers stated them without a citation.
 - **Cost, before and after:** on Claude Sonnet 4.6, the first default, an answer cost about
   $0.09 on average and the second example question $0.45 on Bedrock and $0.97 on the Anthropic
   API (more correction rounds). The model comparison moved the defaults to Claude Haiku 5.5
   (about $0.004 per answer, 4% of Sonnet's cost) and Kimi K2.5 (about $0.014, 16%), with the
-  same results on every check. The evaluations themselves cost about $9 in model calls.
-- **Not done:** a model-graded check of the reasons and wording of answers.
+  same results on every check. The evaluations themselves cost about $12 in model calls, $2.60
+  of it for the model judge.
+- **Not done:** the judge's agreement with a person on a labelled sample; a ratio the agent
+  works out itself and cites nothing for is caught only by the judge, not by the code's check.
 - **Depends on:** M3.
 
 ## M5. Documentation

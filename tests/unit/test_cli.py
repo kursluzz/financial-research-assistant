@@ -1,6 +1,7 @@
 """The agent commands of the CLI, with the session replaced by a stand-in."""
 
 import io
+import json
 import logging
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager
@@ -255,3 +256,77 @@ def test_colour_only_on_a_terminal_and_never_with_no_color(
     assert cli.use_colour(io.StringIO()) is False  # a file or a pipe
     monkeypatch.setenv("NO_COLOR", "1")
     assert cli.use_colour(Terminal()) is False
+
+
+def test_eval_answers_can_judge_each_answer_and_writes_a_sheet_to_label(
+    monkeypatch: pytest.MonkeyPatch, clean_env: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from fin_assist.agent.state import Source
+    from fin_assist.evals.judge import Judge
+
+    from ..chat_fakes import ScriptedChatModel, asks, call
+
+    monkeypatch.chdir(tmp_path)
+    Path("q.toml").write_text('[[question]]\nid = "rnd"\nquestion = "What was R&D?"\n')
+    Path("m.toml").write_text(
+        '[[model]]\nname = "cheap"\nlabel = "Cheap"\nprovider = "anthropic"\n'
+        'model = "cheap-1"\ninput_price = 1.0\noutput_price = 2.0\n'
+        '[[model]]\nname = "strict"\nlabel = "Strict"\nprovider = "bedrock"\n'
+        'model = "strict-1"\ninput_price = 3.0\noutput_price = 15.0\n'
+    )
+    source = Source("S1", "filing", "Income", "Item 8, p. 32", "Research and development 45,765")
+
+    class EvalSession:
+        def ask(self, question: str, on_update: object = None, **kwargs: object) -> TurnResult:
+            return TurnResult("answered", "R&D was $45,765 million [S1].", sources={"S1": source})
+
+    @contextmanager
+    def open_session(settings: Settings, **kwargs: object) -> Generator[EvalSession]:
+        yield EvalSession()
+
+    reply = asks(
+        call(
+            "Judgement",
+            claims=[{"text": "R&D was $45,765 million", "cites": ["S1"], "supported": True}],
+            complete=True,
+        )
+    )
+    judged_by: list[str] = []
+
+    def make_judge(settings: Settings, candidate: answers.Candidate) -> Judge:
+        judged_by.append(candidate.model)
+        return Judge(ScriptedChatModel(script=[reply]), candidate.cost)
+
+    Path("m.toml").write_text(
+        Path("m.toml").read_text()
+        + '[[model]]\nname = "other"\nlabel = "Other"\nprovider = "bedrock"\n'
+        'model = "other-1"\ninput_price = 0.5\noutput_price = 2.0\n'
+    )
+
+    monkeypatch.setattr(runtime, "open_session", open_session)
+
+    def same_session(session: object) -> object:
+        return session
+
+    monkeypatch.setattr(answers, "new_thread", same_session)
+    monkeypatch.setattr(cli, "_judge", make_judge)
+    monkeypatch.setattr(cli, "get_settings", lambda: Settings(_env_file=None))  # pyright: ignore[reportCallIssue]
+    args = ["eval-answers", "--questions", "q.toml", "--models", "m.toml", "--results", "r"]
+    assert cli.main([*args, "--model", "cheap", "--judge", "nope"]) == 2
+    judges = ["--judge", "strict", "--judge", "other"]
+    assert cli.main([*args, "--model", "cheap", *judges]) == 0
+    assert judged_by == ["strict-1", "other-1"]
+    _, (run,) = answers.load_runs(Path("r/cheap.json"))
+    assert {n: (v.faithful, v.complete) for n, v in run.judges.items()} == {
+        "strict": (True, True),
+        "other": (True, True),
+    }
+    assert Path(".eval/judge/r/cheap.by-other.md").exists()
+    assert "## Model judge" in Path("r/report.md").read_text()
+    sheet = Path(".eval/judge/r/cheap.by-strict.md").read_text()  # per results folder
+    assert "Your label" in sheet and "Research and development 45,765" in sheet
+    # What the judge was shown, in full, for a second judge to read the same evidence.
+    lines = Path(".eval/judge/r/cheap.by-strict.jsonl").read_text().splitlines()
+    (record,) = [json.loads(line) for line in lines]
+    assert record["question"] == "rnd" and "Research and development 45,765" in record["evidence"]
+    assert record["verdict"]["complete"] is True
