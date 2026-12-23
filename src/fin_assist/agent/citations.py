@@ -8,8 +8,9 @@ An answer is read as claims: lines, then sentences in a line. The checks:
 - a claim with a figure cites something, and each figure in it is found in what it cites: a
   number in a cited source's text (in the same or a larger unit, rounded the same way, so
   "$45.8 billion" matches a table's "45,765" in millions), or a cited calculation's result or
-  inputs. A percentage the model worked out itself and cited to the table it read is
-  reported, since the table does not state it.
+  inputs. A ratio calculation (0.4879), or a sum or difference of ratios, also supports the
+  same figure as a percentage or in points (48.8%). A percentage the model worked out itself
+  and cited to the table it read is reported, since the table does not state it.
 
 A figure is a percentage or a number of points, an amount of money, a number with a scale word
 (million, billion), or a number written with a thousands separator or decimals. Small whole
@@ -199,6 +200,23 @@ def supports(figure: Figure, candidates: Iterable[Decimal]) -> bool:
     return False
 
 
+def _is_fraction(calculation: Calculation, calculations: Mapping[str, Calculation]) -> bool:
+    """A ratio (0.4879), or a sum or difference of ratios: the answer may write it as a
+    percentage or in percentage points (48.8%, 19.2 points). Only a calculation's own result
+    counts; a number printed in a source is not read as a fraction."""
+    if calculation.operation == "ratio":
+        return True
+    if calculation.operation not in ("sum", "difference") or not calculation.inputs:
+        return False
+    earlier = [
+        calculations.get(item.reference.removeprefix("calc:")) for item in calculation.inputs
+    ]
+    return all(
+        item.reference.startswith("calc:") and c is not None and c.operation == "ratio"
+        for item, c in zip(calculation.inputs, earlier, strict=True)
+    )
+
+
 def _check_claim(
     claim: str, sources: Mapping[str, Source], calculations: Mapping[str, Calculation]
 ) -> list[Issue]:
@@ -217,6 +235,7 @@ def _check_claim(
             )
         ]
     candidates: set[Decimal] = set()
+    as_percent: set[Decimal] = set()  # fractions a percentage may be written from
     for i in ids:
         if i in sources:
             candidates |= numbers(sources[i].text)
@@ -224,12 +243,15 @@ def _check_claim(
             calculation = calculations[i]
             candidates.add(calculation.result)
             candidates |= numbers(calculation.display)
+            if _is_fraction(calculation, calculations):
+                as_percent.add(calculation.result * 100)
             for item in calculation.inputs:
                 candidates.add(item.value)
                 candidates |= numbers(item.shown)
     issues: list[Issue] = []
     for figure in found:
-        if not supports(figure, candidates):
+        allowed = candidates | as_percent if figure.percent else candidates
+        if not supports(figure, allowed):
             cited = ", ".join(f"[{i}]" for i in ids)
             issues.append(
                 Issue(

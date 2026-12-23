@@ -252,3 +252,66 @@ def test_claims_split_lines_and_sentences_but_keep_citations_attached() -> None:
     text = "First $1.5 million [S1]. Second 2.5% [S2].\n- Third item [S3]"
     assert claims(text) == ["First $1.5 million [S1].", "Second 2.5% [S2].", "- Third item [S3]"]
     assert cited_ids("[S2][C1] and [S2, S3]") == ["S2", "C1", "S3"]
+
+
+def _ratio(id: str, a: str, b: str) -> Calculation:
+    result = Decimal(a) / Decimal(b)
+    return Calculation(
+        id=id,
+        description="gross margin over net sales",
+        operation="ratio",
+        formula="a / b",
+        inputs=(_input("cell:t00439/r3/c3", a, a), _input("cell:t00422/r5/c3", b, b)),
+        result=result,
+        display=f"{result:.4f}",
+        unit=None,
+    )
+
+
+APPLE = _ratio("C2", "233602000000", "478834000000")  # 0.4879
+MICROSOFT = _ratio("C6", "225465000000", "331839000000")  # 0.6794
+GAP = Calculation(
+    id="C7",
+    description="Microsoft's gross margin minus Apple's",
+    operation="difference",
+    formula="a - b",
+    inputs=(
+        CalculationInput("calc:C6", "C6", MICROSOFT.result, "0.6794", None, "C6", None),
+        CalculationInput("calc:C2", "C2", APPLE.result, "0.4879", None, "C2", None),
+    ),
+    result=MICROSOFT.result - APPLE.result,  # 0.1915
+    display="0.1915",
+    unit=None,
+)
+RATIOS = {c.id: c for c in (APPLE, MICROSOFT, GAP)}
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "Apple's gross margin was 48.8% [C2].",
+        "Microsoft's was 67.9% [C6].",
+        "The gap is 19.2 percentage points [C7].",
+    ],
+)
+def test_a_ratio_supports_the_same_figure_written_as_a_percentage(answer: str) -> None:
+    assert check_answer(answer, SOURCES, RATIOS) == []
+
+
+@pytest.mark.parametrize(
+    ("answer", "sources"),
+    [
+        ("Apple's gross margin was 52.0% [C2].", {}),  # another figure
+        ("The gap is 25.0 percentage points [C7].", {}),
+        # a fraction printed in a source is not read as a percentage
+        (
+            "Apple's gross margin was 48.8% [S9].",
+            {"S9": Source("S9", "web", "t", "https://x", "Gross margin ratio 0.488.")},
+        ),
+    ],
+)
+def test_a_ratio_does_not_support_a_different_percentage(
+    answer: str, sources: dict[str, Source]
+) -> None:
+    [issue] = check_answer(answer, {**SOURCES, **sources}, RATIOS)
+    assert issue.kind == "unsupported_figure"

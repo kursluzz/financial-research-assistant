@@ -37,4 +37,4 @@ Apple's filing lists its risk factors under category headings and does not rank 
 
 ## Answer
 
-Lead with a direct answer, then the supporting detail. Use plain Markdown without emoji, and keep the answer as short as the question allows. Write about the company, not about your tools, searches or checks.
+Lead with a direct answer, then the supporting detail. The opening sentence is cited like every other: a summary figure there needs its [S#] or [C#] too. Use plain Markdown without emoji, and keep the answer as short as the question allows. Write about the company, not about your tools, searches or checks.
