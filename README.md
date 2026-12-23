@@ -205,6 +205,7 @@ nothing is sent; with them, the questions, prompts and tool results go to the La
 | `EMBEDDING_QUERY_INSTRUCTION` | Prefix questions with the model's search instruction; default `true` |
 | `RETRIEVAL_TOP_K`, `RETRIEVAL_CANDIDATES`, `RRF_K` | Search: hits returned (8), candidates per list (40), fusion constant (60) |
 | `LLM_MAX_TOKENS` | Longest answer, in tokens; default 4096 |
+| `LLM_TEMPERATURE` | Default 0; `default` sends none, for models that refuse the parameter (Claude Haiku 5.5) |
 | `PLANNING_ENABLED` | Plan each question before answering; default `true` |
 | `AGENT_TOOL_ROUNDS` | Model turns per question that may call tools; default 6 |
 | `HISTORY_TURNS` | Earlier turns of a `chat` session the model sees; default 5 |

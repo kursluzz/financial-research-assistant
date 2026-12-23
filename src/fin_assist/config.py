@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     llm_model: str | None = None
     # The longest answer the model may write, in tokens.
     llm_max_tokens: int = 4096
+    # Sampling temperature. "default" sends none, for models that refuse the parameter
+    # (Claude Haiku 5.5 on the Anthropic API, Kimi K3 on Bedrock).
+    llm_temperature: float | Literal["default"] = 0.0
 
     # Bedrock. Without explicit keys the client uses the standard AWS chain: AWS_PROFILE,
     # ~/.aws, SSO or a role. Keys are for users who prefer to pass them in .env; the

@@ -59,6 +59,22 @@ def test_the_anthropic_api_uses_the_key_and_its_model_name(clean_env: pytest.Mon
     assert model.model == "claude-sonnet-4-6"
 
 
+@pytest.mark.parametrize("provider", ["bedrock", "anthropic"])
+def test_temperature_default_sends_none(clean_env: pytest.MonkeyPatch, provider: str) -> None:
+    model = make_chat_model(
+        make(llm_provider=provider, anthropic_api_key="sk-ant-test", llm_temperature="default")
+    )
+    assert isinstance(model, ChatBedrockConverse | ChatAnthropic)
+    assert model.temperature is None
+
+
+def test_temperature_is_read_from_the_environment(clean_env: pytest.MonkeyPatch) -> None:
+    clean_env.setenv("LLM_TEMPERATURE", "0.5")
+    model = make_chat_model(make())
+    assert isinstance(model, ChatBedrockConverse)
+    assert model.temperature == 0.5
+
+
 def test_provider_errors_are_described_with_their_code_and_status() -> None:
     error = client_error("AccessDeniedException", 403, "no access to this model")
     assert (

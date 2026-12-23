@@ -30,7 +30,8 @@ _ANTHROPIC_RETRIES = 2
 
 
 def make_chat_model(settings: Settings) -> BaseChatModel:
-    """The chat model of the configured provider, at temperature 0."""
+    """The chat model of the configured provider, at LLM_TEMPERATURE (0 unless set)."""
+    temperature = None if settings.llm_temperature == "default" else settings.llm_temperature
     if settings.llm_provider == "anthropic":
         api_key = secret(settings.anthropic_api_key)
         if api_key is None:
@@ -38,7 +39,7 @@ def make_chat_model(settings: Settings) -> BaseChatModel:
         return ChatAnthropic(
             model_name=settings.model,
             api_key=settings.anthropic_api_key,  # pyright: ignore[reportArgumentType]
-            temperature=0,
+            temperature=temperature,
             max_tokens_to_sample=settings.llm_max_tokens,
             max_retries=_ANTHROPIC_RETRIES,
             timeout=None,
@@ -51,7 +52,7 @@ def make_chat_model(settings: Settings) -> BaseChatModel:
         aws_access_key_id=settings.aws_access_key_id,
         aws_secret_access_key=settings.aws_secret_access_key,
         aws_session_token=settings.aws_session_token,
-        temperature=0,
+        temperature=temperature,
         max_tokens=settings.llm_max_tokens,
         config=_BEDROCK_CONFIG,
     )
