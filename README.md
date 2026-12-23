@@ -245,9 +245,11 @@ Development: `ruff` (lint and format), `pyright` (strict), `pytest`. The locked 
   cited calculation; it does not check that a reason or a name is what the source says.
 - Web figures can be traced to the page they came from but are not verified; the model may pick
   an aggregator over a company's own filing.
-- The answer evaluation is small (9 questions) and checked by code: figures, cited sections,
-  tools, status. It does not judge the reasons an answer gives, and web figures are checked only
-  for a cited source ([model comparison](docs/research/model-eval.md)).
+- The answer evaluation is small (21 questions about one filing) and checked by code: figures,
+  required words, cited sections, tools, status. It does not judge the reasons an answer gives,
+  and web figures are checked only for a cited source
+  ([answer evaluation](docs/research/answer-eval.md)). A single golden run can end `partial` on
+  a correct installation about one time in eight.
 - Conversations live in memory and end with the process.
 - More: [docs/architecture.md](docs/architecture.md#known-limits).
 
@@ -264,13 +266,34 @@ make check              # lint, pyright, requirements check, tests: what CI runs
 make test-unit          # fast, no services
 make test               # everything except evals
 make eval-retrieval     # search metrics on the indexed filing (local, free)
+make golden             # the two example questions, live; fails if a check fails (~$0.02)
 make eval-answers MODELS="haiku-5.5-anthropic"   # answer checks per model; calls the model
 make eval-answers       # rebuild the comparison report from the saved runs (free)
+```
+
+Without uv, after `pip install -r requirements-dev.txt`:
+
+```bash
+pytest -m "not eval"                                   # what CI runs, without lint and types
+python src/main.py eval-retrieval
+python src/main.py eval-answers --examples --require-pass --model haiku-5.5-anthropic --results .eval/golden
+python src/main.py eval-answers --model haiku-5.5-anthropic --repeats 2 --results .eval/answers
 ```
 
 Tests live in `tests/unit`, `tests/integration`, `tests/eval` and `tests/e2e`; the folder sets
 the marker of the same name, so `uv run pytest -m unit` works the same way. No test calls a
 model provider: the agent tests use a scripted chat model.
+
+Answers are checked at two levels, by code, on
+[questions with known answers](tests/eval/answer_questions.toml):
+
+- **Golden:** the two example questions. Their expected facts (9.56%, that the filing does not
+  rank its risk factors, 48.8%, a cited web source for Microsoft, the cost of memory among the
+  reasons) are checked live by `make golden`, and the same flow runs offline in
+  `tests/e2e` with a scripted model, in CI.
+- **Regression:** 19 more questions (figures, calculations, segments, pages, the auditor, a
+  question the filing cannot answer, web-only and mixed questions), run per model by
+  `eval-answers`; results in [docs/research/answer-eval.md](docs/research/answer-eval.md).
 
 After changing dependencies in `pyproject.toml`, run `make lock`: it updates `uv.lock` and
 exports `requirements.txt` and `requirements-dev.txt`, which CI checks against the lock.

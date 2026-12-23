@@ -67,7 +67,7 @@ updates.
 | Node | What it does |
 | --- | --- |
 | `plan` | Asks the model for a `Plan` of at most 5 steps, each naming one tool, with structured output through function calling (Bedrock rejects `maxItems` in its JSON-schema mode; see the [provider spike](research/provider-spike.md)). A provider error, an invalid plan (more than 5 steps, an unknown tool) or a reply without a plan sets `error`. An empty plan is valid, for messages that need no tool. |
-| `agent` | Calls the model with the three tools bound. The system prompt is `system.md`, plus the plan (`plan_context.md`) and, once the budget is used, `budget.md`. It counts a tool round when the reply asks for tools. A provider error sets `error`. |
+| `agent` | Calls the model with the three tools bound. The system prompt is `system.md` plus the plan (`plan_context.md`), the same for every call of a turn; once the budget is used, `budget.md` is added as a message. It counts a tool round when the reply asks for tools. A provider error sets `error`. |
 | `tools` | LangGraph's `ToolNode`. Each tool returns a `Command` that adds its `ToolMessage` and its records (sources or a calculation) to the state. |
 | `validate` | Runs the citation check on the answer. With issues, the first time, it adds a feedback message (`correction.md`, with the issues and the tool rounds left) and the answer goes back to `agent`. |
 | `finalize` | Sets `status`, `answer` and `warnings` (see [Statuses](#statuses)). |
@@ -75,8 +75,11 @@ updates.
 ### Tool budget
 
 `AGENT_TOOL_ROUNDS` (default 6) model turns may ask for tools; one turn may ask for several.
-After the last round the system prompt says the budget is used and the model must answer from
-what it has. The tools stay bound: Bedrock's Converse API has no `tool_choice="none"`, and
+After the last round a message (`budget.md`, named `tool_budget`, kept in the turn) says the
+budget is used and the model must answer from what it has. It is appended rather than put in the
+system prompt: each call of a turn extends the one before, as Claude 5 models require. They bind
+their thinking blocks to the conversation before them and refuse a call with a changed system
+prompt or earlier message (HTTP 400). The correction is appended the same way. The tools stay bound: Bedrock's Converse API has no `tool_choice="none"`, and
 removing tools from a conversation with tool calls in it is not supported natively (provider
 spike). If the model still asks for a tool, `route_after_agent` sends the turn to `finalize`
 instead of `tools`, so the call never runs. The budget is shared by the first answer and the

@@ -2,7 +2,9 @@
 
 Status: runs of 2026-12-23. Decision taken from it: Kimi K2.5 is the default on Bedrock and
 Claude Haiku 5.5 on the Anthropic API
-([ADR 0010](../adr/0010-default-models-from-the-answer-evaluation.md)).
+([ADR 0010](../adr/0010-default-models-from-the-answer-evaluation.md)). The four leading models
+were then run on 21 questions, after two fixes those runs found
+([answer evaluation](answer-eval.md)); the runs below predate the fixes.
 
 The question: can a much cheaper model replace Claude Sonnet 4.6 without worse answers? Most of
 a question's cost is input tokens: every tool round sends the prompt, the tool descriptions and
@@ -14,8 +16,9 @@ the retrieved passages again. A model with a lower input price changes the cost 
   Only the chat model changes (`LLM_PROVIDER`, `LLM_MODEL`, `LLM_TEMPERATURE`), and for the
   variants marked "no plan" the planning step is off (`PLANNING_ENABLED=false`); up to 6 tool
   rounds.
-- **Questions:** 9 questions about Apple's 10-K for fiscal 2026 in
-  [tests/eval/answer_questions.toml](../../tests/eval/answer_questions.toml): the two example
+- **Questions:** 9 questions about Apple's 10-K for fiscal 2026, the first 9 of
+  [tests/eval/answer_questions.toml](../../tests/eval/answer_questions.toml) (21 since, for the
+  [answer evaluation](answer-eval.md) of the four leading models): the two example
   questions, five more with figures from the filing (net sales, diluted EPS, Services growth,
   Greater China, employees), one that the filing cannot answer (revenue in Antarctica) and one
   that needs the web (the current stock price). Each figure was checked against the indexed

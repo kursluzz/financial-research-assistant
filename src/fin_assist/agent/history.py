@@ -1,9 +1,10 @@
 """What the model sees of the conversation: earlier turns in short, the current turn in full.
 
-A turn starts with the user's question. The validator's feedback is also a human message, named
-`FEEDBACK`, and belongs to the turn it corrects. An earlier turn is kept as its question and its
-final answer only: its tool calls and results are left out, as are turns that ended without an
-answer. The last `max_turns` earlier turns are kept; the current turn is always kept whole.
+A turn starts with the user's question. The validator's feedback and the note that the tool
+budget is used are also human messages, named `FEEDBACK` and `BUDGET`, and belong to the turn.
+An earlier turn is kept as its question and its final answer only: its tool calls and results
+are left out, as are turns that ended without an answer. The last `max_turns` earlier turns
+are kept; the current turn is always kept whole.
 """
 
 from collections.abc import Sequence
@@ -11,10 +12,11 @@ from collections.abc import Sequence
 from langchain_core.messages import AIMessage, AnyMessage, BaseMessage, HumanMessage
 
 FEEDBACK = "citation_check"
+BUDGET = "tool_budget"
 
 
 def is_question(message: BaseMessage) -> bool:
-    return isinstance(message, HumanMessage) and message.name != FEEDBACK
+    return isinstance(message, HumanMessage) and message.name not in (FEEDBACK, BUDGET)
 
 
 def split_turns(messages: Sequence[AnyMessage]) -> list[list[AnyMessage]]:

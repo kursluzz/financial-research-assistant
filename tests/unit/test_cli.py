@@ -184,3 +184,45 @@ def test_eval_answers_runs_the_chosen_model_and_writes_the_report(
     assert cli.main([*args, "--model", "nope", "--results", str(results)]) == 2
     assert cli.main([*args, "--model", "other", "--results", str(results)]) == 0
     assert opened[-1] == ("bedrock", "other-1", None, False)
+
+
+def test_eval_answers_runs_only_the_examples_and_can_require_every_check_to_pass(
+    monkeypatch: pytest.MonkeyPatch, clean_env: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    questions = tmp_path / "questions.toml"
+    questions.write_text(
+        '[[question]]\nid = "one"\nexample = 1\nquestion = "First?"\nfigures = ["45,765"]\n'
+        '[[question]]\nid = "other"\nquestion = "Other?"\n'
+    )
+    models = tmp_path / "models.toml"
+    models.write_text(
+        '[[model]]\nname = "cheap"\nlabel = "Cheap"\nprovider = "anthropic"\n'
+        'model = "cheap-1"\ninput_price = 1.0\noutput_price = 2.0\n'
+    )
+    asked: list[str] = []
+    reply = ["R&D was $45,765 million."]
+
+    class EvalSession:
+        def ask(self, question: str, on_update: object = None, **kwargs: object) -> TurnResult:
+            asked.append(question)
+            return TurnResult("answered", reply[0])
+
+    @contextmanager
+    def open_session(settings: Settings, **kwargs: object) -> Generator[EvalSession]:
+        yield EvalSession()
+
+    def same_session(session: object) -> object:
+        return session
+
+    monkeypatch.setattr(runtime, "open_session", open_session)
+    monkeypatch.setattr(answers, "new_thread", same_session)
+    monkeypatch.setattr(cli, "get_settings", lambda: Settings(_env_file=None))  # pyright: ignore[reportCallIssue]
+    args = ["eval-answers", "--questions", str(questions), "--models", str(models)]
+    args += ["--model", "cheap", "--results", str(tmp_path / "results"), "--examples"]
+    assert cli.main([*args, "--require-pass"]) == 0
+    assert asked == ["First?"]
+    reply[0] = "R&D was $45 billion."
+    assert cli.main(args) == 0  # a failed check is reported, not an error
+    assert cli.main([*args, "--require-pass"]) == 1
+    report = (tmp_path / "results" / "report.md").read_text()
+    assert "; 1 questions." in report  # those with runs, not the whole file

@@ -20,7 +20,7 @@ from typing import Any, Literal
 
 from langchain_core.exceptions import OutputParserException
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage
 from langchain_core.tools import BaseTool
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
@@ -33,7 +33,13 @@ from langgraph.prebuilt import ToolNode
 from pydantic import ValidationError
 
 from fin_assist.agent.citations import check_answer
-from fin_assist.agent.history import FEEDBACK, final_answer, model_messages, split_turns
+from fin_assist.agent.history import (
+    BUDGET,
+    FEEDBACK,
+    final_answer,
+    model_messages,
+    split_turns,
+)
 from fin_assist.agent.prompts import load
 from fin_assist.agent.state import (
     MAX_PLAN_STEPS,
@@ -115,18 +121,24 @@ def build_graph(
         parts = [system_prompt]
         if state["plan"] is not None and state["plan"].steps:
             parts.append(load("plan_context", steps=describe_plan(state["plan"])))
-        if state["tool_rounds"] >= rounds:
-            parts.append(load("budget", rounds=rounds))
+        # Every call of a turn extends the one before: Claude 5 models bind their thinking to
+        # the conversation before it and refuse a call that changes it. So the system prompt
+        # stays the same through the turn, and the budget note is a message added once.
+        added: list[AnyMessage] = []
+        turn = split_turns(state["messages"])[-1]
+        if state["tool_rounds"] >= rounds and not any(m.name == BUDGET for m in turn):
+            added.append(HumanMessage(load("budget", rounds=rounds), name=BUDGET))
         messages = [
             SystemMessage("\n\n".join(parts)),
             *model_messages(state["messages"], settings.history_turns),
+            *added,
         ]
         try:
             response = agent_model.invoke(messages)
         except PROVIDER_ERRORS as error:
             log.error("model call failed: %s", describe_provider_error(error))
             return {"error": f"The model call failed: {describe_provider_error(error)}"}
-        update: dict[str, Any] = {"messages": [response]}
+        update: dict[str, Any] = {"messages": [*added, response]}
         if response.tool_calls:
             update["tool_rounds"] = state["tool_rounds"] + 1
         return update

@@ -77,6 +77,24 @@ def test_web_source_and_not_found() -> None:
     assert said == {"status": True, "web source": False, "not found": False}
 
 
+def test_mentions_are_case_insensitive_patterns_that_must_all_match() -> None:
+    question = AnswerQuestion("q", "?", mentions=(r"\bnot\b[^.]{0,40}\brank", "memory"))
+    assert question.checks() == ("status", "mentions")
+    said = result("The filing does not rank them. Memory costs rose [S1].", FILING)
+    assert answers.check(question, said, []) == {"status": True, "mentions": True}
+    half = result("Memory costs rose [S1].", FILING)
+    assert answers.check(question, half, [])["mentions"] is False
+
+
+def test_the_report_shows_only_the_questions_that_were_run() -> None:
+    run = Run("rnd", "answered", "R&D [S1].", {"status": True}, 1, 1, 0.1, 1.0)
+    summary = Summary(CHEAP, "2026-12-23", (run,))
+    other = AnswerQuestion("other", "Never asked?")
+    text = answers.report([summary], [RND, other])
+    assert "`rnd`" in text
+    assert "`other`" not in text
+
+
 def test_cost_is_tokens_at_the_list_price() -> None:
     assert CHEAP.cost(1_000_000, 100_000) == pytest.approx(0.5 + 0.2)
 

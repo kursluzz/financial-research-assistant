@@ -35,7 +35,7 @@ from fin_assist.agent.session import Session, TurnResult
 
 log = logging.getLogger(__name__)
 
-CHECKS = ("status", "figures", "sections", "web source", "tools", "not found")
+CHECKS = ("status", "figures", "mentions", "sections", "web source", "tools", "not found")
 _NOT_FOUND = re.compile(
     r"\b(not|no|neither|nor)\b[^.]{0,120}\b(disclos|report|break|provid|includ|mention|"
     r"separate|specif|list|contain|present|state)",
@@ -49,6 +49,7 @@ class AnswerQuestion:
     question: str
     statuses: tuple[str, ...] = ("answered",)
     figures: tuple[str, ...] = ()  # regular expressions, each must match the answer
+    mentions: tuple[str, ...] = ()  # the same for words, case ignored ("does not rank")
     sections: tuple[str, ...] = ()  # each must appear in the location of a cited filing source
     web_source: bool = False
     tools: tuple[str, ...] = ()
@@ -60,6 +61,7 @@ class AnswerQuestion:
         wanted = {
             "status": True,
             "figures": bool(self.figures),
+            "mentions": bool(self.mentions),
             "sections": bool(self.sections),
             "web source": self.web_source,
             "tools": bool(self.tools),
@@ -139,6 +141,7 @@ def load_questions(path: Path) -> list[AnswerQuestion]:
             question=item["question"],
             statuses=tuple(item.get("statuses", ["answered"])),
             figures=tuple(item.get("figures", [])),
+            mentions=tuple(item.get("mentions", [])),
             sections=tuple(item.get("sections", [])),
             web_source=item.get("web_source", False),
             tools=tuple(item.get("tools", [])),
@@ -168,6 +171,7 @@ def check(
     outcome = {
         "status": result.status in question.statuses,
         "figures": all(re.search(p, answer) for p in question.figures),
+        "mentions": all(re.search(p, answer, re.IGNORECASE) for p in question.mentions),
         "sections": all(
             any(section in location for location in filing_locations)
             for section in question.sections
@@ -335,7 +339,8 @@ def report(
         "| Question | " + " | ".join(s.candidate.label for s in ranked) + " |",
         "| --- |" + " --- |" * len(ranked),
     ]
-    for q in questions:
+    asked = {r.question for s in summaries for r in s.runs}
+    for q in (q for q in questions if q.id in asked):
         cells = [_question_cell([r for r in s.runs if r.question == q.id]) for s in ranked]
         lines.append(f"| `{q.id}` | " + " | ".join(cells) + " |")
     lines += ["", "## Failed checks", ""]

@@ -57,6 +57,14 @@ def build_parser() -> argparse.ArgumentParser:
     answers.add_argument(
         "--question", action="append", default=[], help="only this question id; repeatable"
     )
+    answers.add_argument(
+        "--examples", action="store_true", help="only the example questions (the golden set)"
+    )
+    answers.add_argument(
+        "--require-pass",
+        action="store_true",
+        help="exit with 1 if an answer of this run fails a check",
+    )
     answers.add_argument("--repeats", type=int, default=1, help="answers per question")
     answers.add_argument(
         "--pause", type=float, default=0, help="seconds between questions, for a low quota"
@@ -316,6 +324,8 @@ def _eval_answers(args: argparse.Namespace, settings: Settings) -> int:
             print(f"unknown question ids: {unknown}", file=sys.stderr)
             return 2
         questions = [q for q in questions if q.id in args.question]
+    if args.examples:
+        questions = [q for q in questions if q.example is not None]
     candidates = answers.load_candidates(args.models)
     names = [c.name for c in candidates] if args.all else args.model
     unknown = sorted(set(names) - {c.name for c in candidates})
@@ -360,15 +370,18 @@ def _eval_answers(args: argparse.Namespace, settings: Settings) -> int:
         answers.save(
             args.results / f"{candidate.name}.json", candidate, runs, date=date.today().isoformat()
         )
+        if args.require_pass and not all(r.passed for r in runs):
+            status = 1
     found = answers.summaries(candidates, args.results)
     if not found:
         print(f"no saved runs in {args.results}", file=sys.stderr)
         return status or 1
     prices = tomllib.loads(args.models.read_text(encoding="utf-8")).get("prices", "")
     dates = sorted({s.date for s in found})
+    asked = {r.question for s in found for r in s.runs}
     header = (
         f"Runs of {dates[0]}{f' to {dates[-1]}' if len(dates) > 1 else ''}; "
-        f"{len(questions)} questions. Prices: {prices}\n"
+        f"{sum(q.id in asked for q in questions)} questions. Prices: {prices}\n"
     )
     text = answers.report(found, questions, header=header)
     report_file = args.report or args.results / "report.md"

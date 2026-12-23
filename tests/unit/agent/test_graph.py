@@ -1,5 +1,6 @@
 """The graph with a scripted model and fake tools: routing, budget, validation and statuses."""
 
+import itertools
 import logging
 import time
 from collections.abc import Sequence
@@ -7,7 +8,13 @@ from datetime import date
 from typing import Literal
 
 import pytest
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.messages import (
+    AIMessage,
+    BaseMessage,
+    HumanMessage,
+    SystemMessage,
+    ToolMessage,
+)
 
 from fin_assist.agent.graph import AgentSettings, build_graph, memory_checkpointer
 from fin_assist.agent.history import FEEDBACK
@@ -137,8 +144,27 @@ def test_after_the_budget_the_model_is_told_to_answer_from_what_it_has() -> None
     model, chat, _ = session(lookup(), share(), says(ANSWER), planning=False, rounds=2)
     result = chat.ask(QUESTION)
     assert result.status == "answered"
-    assert "Tool budget used" not in system_prompt(model, 1)
-    assert "All 2 tool rounds for this question are used" in system_prompt(model, 2)
+    assert "Tool budget used" not in model.calls[1][-1].text
+    assert "All 2 tool rounds for this question are used" in model.calls[2][-1].text
+
+
+def test_each_model_call_of_a_turn_extends_the_one_before() -> None:
+    # Claude 5 models bind their thinking blocks to the conversation before them: a call that
+    # changes the system prompt or an earlier message is refused (HTTP 400). So the budget note
+    # and the correction are appended, never written into what was sent before.
+    wrong = "R&D was about 9.6% of total net sales."
+    model, chat, _ = session(lookup(), share(), says(wrong), says(ANSWER), planning=False, rounds=2)
+    assert chat.ask(QUESTION).status == "answered"
+
+    def shown(messages: Sequence[BaseMessage]) -> list[tuple[str, str, str | None]]:
+        return [(m.type, m.text, m.name) for m in messages]
+
+    calls = [shown(messages) for messages in model.calls]
+    assert len(calls) == 4  # two tool rounds, the uncited answer, the corrected one
+    for before, after in itertools.pairwise(calls):
+        assert after[: len(before)] == before
+    assert "Tool budget used" in calls[2][-1][1]  # the note, once, at the end
+    assert sum("Tool budget used" in text for _, text, _ in calls[3]) == 1
 
 
 def test_a_tool_call_after_the_budget_is_not_run_and_the_turn_is_exhausted() -> None:

@@ -13,7 +13,7 @@ EXPORT_DEV := uv export --no-hashes --only-dev --no-emit-project --format requir
 .PHONY: help install doctor \
 	db-up db-down db-logs db-psql db-reset \
 	format lint typecheck check \
-	test test-unit test-integration test-eval test-e2e test-all eval-retrieval eval-answers \
+	test test-unit test-integration test-eval test-e2e test-all eval-retrieval eval-answers golden \
 	lock requirements requirements-check clean
 
 help: ## List the targets
@@ -88,6 +88,10 @@ eval-retrieval: db-up ## Measure search on the indexed filing; prints the metric
 # MODELS="haiku-5.5-anthropic nova-2-lite" runs those models (names in tests/eval/models.toml).
 eval-answers: db-up ## Compare models on questions with known answers; MODELS=... calls them and costs money
 	$(RUN) fin-assist eval-answers $(foreach m,$(MODELS),--model $(m))
+
+GOLDEN_MODEL ?= haiku-5.5-anthropic
+golden: db-up ## The two example questions, live on GOLDEN_MODEL; fails if a check fails (about $0.02)
+	$(RUN) fin-assist eval-answers --examples --require-pass --model $(GOLDEN_MODEL) --results .eval/golden
 
 ## --- Dependencies ---
 
