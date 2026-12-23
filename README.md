@@ -134,7 +134,6 @@ model and fake search results: `pytest tests/e2e`.
 flowchart LR
     Q[question] --> G[scope check]
     G -->|off topic| X[declined]
-    G -->|greeting| A
     G --> P[plan]
     P --> A[agent: chat model]
     A -->|tool calls| T[tools]

@@ -46,11 +46,9 @@ or ChatAnthropic            calculation (agent/calculate.py) -> Decimal
 
 ```mermaid
 flowchart TD
-    START((START)) -->|guardrails on| guard
-    START -.->|guardrails off, planning on| plan
-    START -.->|both off| agent
-    guard -->|in scope, planning on| plan
-    guard -->|in scope, planning off; or conversation| agent
+    START((START)) --> guard
+    guard -->|in scope| plan
+    guard -.->|greeting, or planning off| agent
     guard -->|out of scope| decline
     decline --> finalize
     plan -->|plan| agent
@@ -66,7 +64,7 @@ flowchart TD
 
 Planning and the scope check are chosen when the graph is built (`PLANNING_ENABLED`,
 `--plan` / `--no-plan`, `GUARDRAILS_ENABLED`), not per question; without them the graph has no
-`plan` or `guard` node. Every routing decision is a function (`route_after_guard`,
+`plan` or `guard` node, and starts at the next one (`plan`, or `agent`). Every routing decision is a function (`route_after_guard`,
 `route_after_plan`, `route_after_agent`, `route_after_validate`); nodes only return state
 updates.
 
