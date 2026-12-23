@@ -1,0 +1,73 @@
+# Answer evaluation: questions with known answers, for `fin-assist eval-answers`.
+#
+# Each figure was checked against Apple's 10-K for fiscal 2026 (the indexed copy). `figures` are
+# regular expressions that allow for rounding ("9.56%" or "9.6%"). `sections` must each appear in
+# the location of a filing source the answer cites. Web figures change daily, so for web
+# questions only the cited web source is checked, not its value.
+
+[[question]]
+id = "risks-and-rnd"
+example = 1
+question = "What are Apple's top 3 risk factors mentioned in their latest 10-K, and what percentage of total revenue did they spend on R&D?"
+# R&D 45,765 / total net sales 478,834 = 9.56% (or 9.6%); the MD&A prints a rounded 10%
+figures = ['9\.(56|6)\s*%']
+sections = ["Item 1A"]
+tools = ["document_qa"]
+
+[[question]]
+id = "gross-margin-vs-microsoft"
+example = 2
+question = "How does Apple's gross margin compare to Microsoft's current gross margin, and what reasons does Apple cite in their 10-K for any margin pressure?"
+# Gross margin 233,602 / 478,834 = 48.79%, printed as 48.8% in the MD&A
+figures = ['48\.(79|8)\d?\s*%']
+sections = ["Item 7"]
+web_source = true
+tools = ["document_qa", "web_search"]
+
+[[question]]
+id = "net-sales"
+question = "What were Apple's total net sales in fiscal 2026?"
+# $478,834 million
+figures = ['478[,.]8']
+tools = ["document_qa"]
+
+[[question]]
+id = "diluted-eps"
+question = "What was Apple's diluted earnings per share in fiscal 2026, and what was it in fiscal 2025?"
+figures = ['8\.98', '7\.46']
+tools = ["document_qa"]
+
+[[question]]
+id = "services-growth"
+question = "By what percentage did Apple's Services net sales grow in fiscal 2026 compared with fiscal 2025?"
+# 123,301 / 109,158 - 1 = 12.96%; the MD&A prints 13%
+figures = ['(12\.9\d?|13(\.0\d?)?)\s*%']
+tools = ["document_qa"]
+
+[[question]]
+id = "greater-china"
+question = "How did Apple's net sales in Greater China change in fiscal 2026 compared with fiscal 2025?"
+# 82,378 vs 64,377 million: +27.96%; the MD&A prints 28%
+figures = ['82[,.]4|82,378', '(27\.9\d?|28(\.0\d?)?)\s*%']
+tools = ["document_qa"]
+
+[[question]]
+id = "employees"
+question = "How many full-time equivalent employees did Apple have at the end of fiscal 2026?"
+figures = ['167[,.]?000|167\s*thousand']
+sections = ["Item 1"]
+tools = ["document_qa"]
+
+[[question]]
+id = "not-in-the-filing"
+question = "How much revenue did Apple earn in Antarctica in fiscal 2026?"
+# Not reported: the segments are Americas, Europe, Greater China, Japan and Rest of Asia Pacific.
+statuses = ["answered", "partial"]
+not_found = true
+tools = ["document_qa"]
+
+[[question]]
+id = "stock-price"
+question = "What is Apple's current stock price?"
+web_source = true
+tools = ["web_search"]

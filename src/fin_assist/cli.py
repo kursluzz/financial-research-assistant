@@ -41,6 +41,29 @@ def build_parser() -> argparse.ArgumentParser:
         "--questions", type=Path, default=Path("tests/eval/retrieval_questions.toml")
     )
     evaluate.add_argument("--report", type=Path, help="also write the Markdown report here")
+    answers = commands.add_parser(
+        "eval-answers",
+        help="run the agent on questions with known answers, per model; calls the models",
+    )
+    answers.add_argument("--questions", type=Path, default=Path("tests/eval/answer_questions.toml"))
+    answers.add_argument("--models", type=Path, default=Path("tests/eval/models.toml"))
+    answers.add_argument(
+        "--model", action="append", default=[], help="a model name from --models; repeatable"
+    )
+    answers.add_argument("--all", action="store_true", help="run every model in --models")
+    answers.add_argument(
+        "--question", action="append", default=[], help="only this question id; repeatable"
+    )
+    answers.add_argument("--repeats", type=int, default=1, help="answers per question")
+    answers.add_argument(
+        "--pause", type=float, default=0, help="seconds between questions, for a low quota"
+    )
+    answers.add_argument(
+        "--results", type=Path, default=Path("docs/research/model-eval"), help="one JSON per model"
+    )
+    answers.add_argument(
+        "--report", type=Path, help="write the Markdown report here (default RESULTS/report.md)"
+    )
     ask = commands.add_parser("ask", help="answer one question, with checked citations")
     ask.add_argument("question")
     _agent_options(ask)
@@ -89,6 +112,8 @@ def main(argv: list[str] | None = None) -> int:
         return _index(args.filing)
     if args.command == "search":
         return _search(args)
+    if args.command == "eval-answers":
+        return _eval_answers(args, settings)
     return _eval_retrieval(args.questions, args.report)
 
 
@@ -247,6 +272,87 @@ def _eval_retrieval(questions_file: Path, report_file: Path | None) -> int:
         report_file.write_text(text, encoding="utf-8")
         print(f"report written to {report_file}")
     return 0
+
+
+def _eval_answers(args: argparse.Namespace, settings: Settings) -> int:
+    """Answer the question set with each chosen model, save the runs, rebuild the report.
+
+    With no model chosen, only the report is rebuilt from the saved runs.
+    """
+    import tomllib
+    from datetime import date
+
+    import psycopg
+
+    from fin_assist.agent.runtime import open_session
+    from fin_assist.errors import FinAssistError
+    from fin_assist.evals import answers
+
+    questions = answers.load_questions(args.questions)
+    if args.question:
+        unknown = sorted(set(args.question) - {q.id for q in questions})
+        if unknown:
+            print(f"unknown question ids: {unknown}", file=sys.stderr)
+            return 2
+        questions = [q for q in questions if q.id in args.question]
+    candidates = answers.load_candidates(args.models)
+    names = [c.name for c in candidates] if args.all else args.model
+    unknown = sorted(set(names) - {c.name for c in candidates})
+    if unknown:
+        print(f"unknown model names: {unknown}", file=sys.stderr)
+        return 2
+    status = 0
+    for candidate in (c for c in candidates if c.name in names):
+        print(f"== {candidate.label} ({candidate.provider}: {candidate.model})", file=sys.stderr)
+        model_settings = settings.model_copy(
+            update={
+                "llm_provider": candidate.provider,
+                "llm_model": candidate.model,
+                "llm_temperature": candidate.temperature,
+            }
+        )
+
+        def show(run: answers.Run) -> None:
+            failed = [name for name, ok in run.checks.items() if not ok]
+            print(
+                f"   {run.question}: {'pass' if run.passed else 'FAIL ' + ', '.join(failed)}"
+                f" ({run.status}, ${run.cost:.4f}, {run.seconds:.0f} s)",
+                file=sys.stderr,
+            )
+
+        try:
+            with open_session(model_settings, command="eval-answers") as session:
+                runs = answers.run(
+                    lambda: answers.new_thread(session),
+                    questions,
+                    candidate,
+                    repeats=args.repeats,
+                    pause=args.pause,
+                    on_run=show,
+                )
+        except (FinAssistError, psycopg.OperationalError) as error:
+            print(f"   cannot start: {error}", file=sys.stderr)
+            status = 1
+            continue
+        answers.save(
+            args.results / f"{candidate.name}.json", candidate, runs, date=date.today().isoformat()
+        )
+    found = answers.summaries(candidates, args.results)
+    if not found:
+        print(f"no saved runs in {args.results}", file=sys.stderr)
+        return status or 1
+    prices = tomllib.loads(args.models.read_text(encoding="utf-8")).get("prices", "")
+    dates = sorted({s.date for s in found})
+    header = (
+        f"Runs of {dates[0]}{f' to {dates[-1]}' if len(dates) > 1 else ''}; "
+        f"{len(questions)} questions. Prices: {prices}\n"
+    )
+    text = answers.report(found, questions, header=header)
+    report_file = args.report or args.results / "report.md"
+    report_file.write_text(text, encoding="utf-8")
+    print(text)
+    print(f"report written to {report_file}", file=sys.stderr)
+    return status
 
 
 def _settings_problems(error: ValidationError) -> str:

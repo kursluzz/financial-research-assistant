@@ -1,0 +1,83 @@
+# Models for `fin-assist eval-answers`: each runs the same agent, prompts and tools.
+#
+# Prices are list prices in USD per million tokens, on demand, without prompt caching or batch
+# discounts. Bedrock prices are for us-east-1 (global cross-region profile where the model id
+# starts with "global."), read from the AWS Price List API; Anthropic API prices from the
+# Anthropic pricing page (Claude Haiku 5.5: prompts up to 100K tokens, which every call here is).
+prices = "list prices in USD per million tokens, on demand, read 2026-12-23 (AWS Price List API, us-east-1; Anthropic pricing page)."
+
+[[model]]
+name = "sonnet-4.6-bedrock"
+label = "Claude Sonnet 4.6"
+provider = "bedrock"
+model = "global.anthropic.claude-sonnet-4-6"
+input_price = 3.00
+output_price = 15.00
+baseline = true
+notes = "The current default."
+
+[[model]]
+name = "haiku-5.5-anthropic"
+label = "Claude Haiku 5.5"
+provider = "anthropic"
+model = "claude-haiku-5-5"
+input_price = 0.10
+output_price = 0.50
+temperature = "default"
+notes = "Anthropic API: not yet enabled for this Bedrock account. Refuses temperature; adaptive thinking is on by default."
+
+[[model]]
+name = "nova-2-lite"
+label = "Amazon Nova 2 Lite"
+provider = "bedrock"
+model = "global.amazon.nova-2-lite-v1:0"
+input_price = 0.30
+output_price = 2.50
+
+[[model]]
+name = "nova-pro"
+label = "Amazon Nova Pro"
+provider = "bedrock"
+model = "us.amazon.nova-pro-v1:0"
+input_price = 0.80
+output_price = 3.20
+
+[[model]]
+name = "deepseek-v3.2"
+label = "DeepSeek V3.2"
+provider = "bedrock"
+model = "deepseek.v3.2"
+input_price = 0.62
+output_price = 1.85
+
+[[model]]
+name = "kimi-k2.5"
+label = "Kimi K2.5"
+provider = "bedrock"
+model = "moonshotai.kimi-k2.5"
+input_price = 0.60
+output_price = 3.00
+
+[[model]]
+name = "minimax-m2.5"
+label = "MiniMax M2.5"
+provider = "bedrock"
+model = "minimax.minimax-m2.5"
+input_price = 0.30
+output_price = 1.20
+
+[[model]]
+name = "gpt-oss-120b"
+label = "gpt-oss-120b"
+provider = "bedrock"
+model = "openai.gpt-oss-120b-1:0"
+input_price = 0.15
+output_price = 0.60
+
+[[model]]
+name = "mistral-large-3"
+label = "Mistral Large 3"
+provider = "bedrock"
+model = "mistral.mistral-large-3-675b-instruct"
+input_price = 0.50
+output_price = 1.50
