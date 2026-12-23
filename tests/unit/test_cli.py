@@ -224,3 +224,5 @@ def test_eval_answers_runs_only_the_examples_and_can_require_every_check_to_pass
     reply[0] = "R&D was $45 billion."
     assert cli.main(args) == 0  # a failed check is reported, not an error
     assert cli.main([*args, "--require-pass"]) == 1
+    report = (tmp_path / "results" / "report.md").read_text()
+    assert "; 1 questions." in report  # those with runs, not the whole file

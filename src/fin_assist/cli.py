@@ -378,9 +378,10 @@ def _eval_answers(args: argparse.Namespace, settings: Settings) -> int:
         return status or 1
     prices = tomllib.loads(args.models.read_text(encoding="utf-8")).get("prices", "")
     dates = sorted({s.date for s in found})
+    asked = {r.question for s in found for r in s.runs}
     header = (
         f"Runs of {dates[0]}{f' to {dates[-1]}' if len(dates) > 1 else ''}; "
-        f"{len(questions)} questions. Prices: {prices}\n"
+        f"{sum(q.id in asked for q in questions)} questions. Prices: {prices}\n"
     )
     text = answers.report(found, questions, header=header)
     report_file = args.report or args.results / "report.md"
