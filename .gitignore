@@ -12,6 +12,7 @@ build/
 dist/
 .pytest_cache/
 .ruff_cache/
+.eval/
 
 # Editors / OS
 .idea/
