@@ -40,7 +40,7 @@ or ChatAnthropic            calculation (agent/calculate.py) -> Decimal
 | `agent/history.py` | Turn boundaries and what the model sees of earlier turns |
 | `agent/session.py`, `agent/report.py`, `agent/runtime.py` | A conversation, its output, its wiring |
 | `agent/tracing.py` | Optional Langfuse tracing: one trace per question |
-| `agent/prompts/*.md` | Every text the model reads: system, scope check, declined reply, planner, budget, correction, tool descriptions |
+| `agent/prompts/*.md` | Every text the model reads: system, scope check, declined reply, planner, budget, correction, tool descriptions; and the evaluation's judge |
 
 ## The graph
 

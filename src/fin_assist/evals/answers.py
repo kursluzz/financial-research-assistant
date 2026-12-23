@@ -29,6 +29,7 @@ from typing import Any, Literal, cast
 from langchain_core.messages import AIMessage
 
 from fin_assist.agent.session import Session, TurnResult
+from fin_assist.evals.judge import Judge, Verdict
 
 log = logging.getLogger(__name__)
 
@@ -114,6 +115,7 @@ class Run:
     warnings: list[str] = field(default_factory=list[str])
     trace_url: str | None = None
     throttled: int = 0  # answers thrown away because the provider throttled them
+    judges: dict[str, Verdict] = field(default_factory=dict[str, Verdict])  # by judge, --judge
 
     @property
     def passed(self) -> bool:
@@ -172,8 +174,13 @@ def check(
     return {name: outcome[name] for name in question.checks()}
 
 
-def ask(session: Session, question: AnswerQuestion, candidate: Candidate) -> Run:
-    """Answer one question in a fresh conversation and check the answer."""
+def ask(
+    session: Session,
+    question: AnswerQuestion,
+    candidate: Candidate,
+    judges: Mapping[str, Judge] | None = None,
+) -> Run:
+    """Answer one question in a fresh conversation and check the answer; judge it if asked."""
     tool_calls: list[str] = []
     corrections = 0
 
@@ -209,6 +216,11 @@ def ask(session: Session, question: AnswerQuestion, candidate: Candidate) -> Run
         corrections=corrections,
         warnings=[w[:500] for w in result.warnings],
         trace_url=result.trace_url,
+        judges={
+            name: verdict
+            for name, judge in (judges or {}).items()
+            if (verdict := judge(question.id, question.question, result)) is not None
+        },
     )
 
 
@@ -221,6 +233,7 @@ def run(
     pause: float = 0,
     on_run: Callable[[Run], None] | None = None,
     sleep: Callable[[float], None] = time.sleep,
+    judges: Mapping[str, Judge] | None = None,
 ) -> list[Run]:
     """Every question, `repeats` times, each in a new session.
 
@@ -231,13 +244,13 @@ def run(
     runs: list[Run] = []
     for _ in range(repeats):
         for question in questions:
-            result = ask(new_session(), question, candidate)
+            result = ask(new_session(), question, candidate, judges)
             throttled = 0
             while _throttled(result) and throttled < THROTTLE_RETRIES:
                 throttled += 1
                 log.warning("%s was throttled; asking again in %d s", question.id, THROTTLE_WAIT)
                 sleep(THROTTLE_WAIT)
-                result = ask(new_session(), question, candidate)
+                result = ask(new_session(), question, candidate, judges)
             result.throttled = throttled
             runs.append(result)
             if on_run is not None:
@@ -264,7 +277,11 @@ def save(path: Path, candidate: Candidate, runs: Sequence[Run], *, date: str) ->
 
 def load_runs(path: Path) -> tuple[str, list[Run]]:
     data = json.loads(path.read_text(encoding="utf-8"))
-    return data["date"], [Run(**item) for item in data["runs"]]
+    runs: list[Run] = []
+    for item in data["runs"]:
+        verdicts = item.pop("judges", {})
+        runs.append(Run(**item, judges={n: Verdict(**v) for n, v in verdicts.items()}))
+    return data["date"], runs
 
 
 @dataclass(frozen=True)
@@ -333,6 +350,7 @@ def report(
     for q in (q for q in questions if q.id in asked):
         cells = [_question_cell([r for r in s.runs if r.question == q.id]) for s in ranked]
         lines.append(f"| `{q.id}` | " + " | ".join(cells) + " |")
+    lines += _judge_section(ranked)
     lines += ["", "## Failed checks", ""]
     failures = [(s, r) for s in ranked for r in s.runs if not r.passed]
     if not failures:
@@ -342,6 +360,83 @@ def report(
         reason = f" {_short(r.warnings[0])}" if r.warnings else ""
         lines.append(f"- {s.candidate.label}, `{r.question}`: {failed} ({r.status}).{reason}")
     return "\n".join(lines) + "\n"
+
+
+def _judge_section(ranked: Sequence[Summary]) -> list[str]:
+    """The model judges' verdicts, when answers were judged: a model's opinion, not a check."""
+    if not any(r.judges for s in ranked for r in s.runs):
+        return []
+    lines = [
+        "",
+        "## Model judge",
+        "",
+        "Whether each claim says what its cited sources say (faithful) and whether the answer "
+        "covers every part of the question (complete), as a model judged them. Answers that cite "
+        "nothing (greetings, refusals) are not judged.",
+        "",
+        "| Model | Judge | Judged | Faithful | Complete | Judge cost |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    notes: list[str] = []
+    for s in ranked:
+        names = list(dict.fromkeys(name for r in s.runs for name in r.judges))
+        for name in names:
+            runs = [r for r in s.runs if name in r.judges]
+            verdicts = [r.judges[name] for r in runs if r.judges[name].error is None]
+            faithful = sum(bool(v.faithful) for v in verdicts)
+            complete = sum(bool(v.complete) for v in verdicts)
+            cost = sum(r.judges[name].cost for r in runs)
+            lines.append(
+                f"| {s.candidate.label} | {name} | {len(runs)} | {faithful}/{len(verdicts)} "
+                f"| {complete}/{len(verdicts)} | ${cost:.4f} |"
+            )
+        for r in s.runs:
+            where = f"- {s.candidate.label}, `{r.question}`"
+            for name, verdict in r.judges.items():
+                if verdict.error is not None:
+                    notes.append(f"{where}: not judged by {name}: {verdict.error}")
+                    continue
+                for claim in verdict.unsupported:
+                    notes.append(
+                        f'{where}: {name}: unsupported "{_short(claim["text"])}" '
+                        f"[{claim['cites'] or 'no citation'}]: {_short(claim['reason'])}"
+                    )
+                if verdict.complete is False:
+                    notes.append(f"{where}: {name}: incomplete: {_short(verdict.missing)}")
+        if len(names) > 1:
+            lines += ["", *_agreement(s, names)]
+    if notes:
+        lines += ["", *notes]
+    return lines
+
+
+def _agreement(summary: Summary, names: Sequence[str]) -> list[str]:
+    """How often the judges agree, on the answers every one of them judged."""
+    both = [
+        r
+        for r in summary.runs
+        if all(name in r.judges and r.judges[name].error is None for name in names)
+    ]
+
+    def same(r: Run, attribute: str) -> bool:
+        return len({getattr(r.judges[name], attribute) for name in names}) == 1
+
+    agree = sum(same(r, "faithful") and same(r, "complete") for r in both)
+    faithful = sum(same(r, "faithful") for r in both)
+    complete = sum(same(r, "complete") for r in both)
+    lines = [
+        f"**{summary.candidate.label}.** The judges agree on {agree} of {len(both)} answers "
+        f"judged by both (faithful {faithful}/{len(both)}, complete {complete}/{len(both)}).",
+    ]
+    yes_no = {True: "yes", False: "no", None: "-"}
+    for r in both:
+        for attribute in ("faithful", "complete"):
+            if not same(r, attribute):
+                votes = ", ".join(
+                    f"{name} {yes_no[getattr(r.judges[name], attribute)]}" for name in names
+                )
+                lines.append(f"- `{r.question}`: {attribute}: {votes}")
+    return lines
 
 
 def summaries(candidates: Iterable[Candidate], results_dir: Path) -> list[Summary]:

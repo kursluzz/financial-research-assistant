@@ -6,13 +6,17 @@ import os
 import sys
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, TextIO
+from typing import TYPE_CHECKING, Any, TextIO
 
 from pydantic import ValidationError
 
 from fin_assist import __version__
 from fin_assist.config import Settings, get_settings
 from fin_assist.doctor import format_report, passed, run_checks
+
+if TYPE_CHECKING:
+    from fin_assist.evals.answers import Candidate
+    from fin_assist.evals.judge import Judge
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -66,6 +70,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--require-pass",
         action="store_true",
         help="exit with 1 if an answer of this run fails a check",
+    )
+    answers.add_argument(
+        "--judge",
+        metavar="MODEL",
+        action="append",
+        default=[],
+        help="also judge each answer with this model from --models (faithful, complete); "
+        "repeat it for a second judge; writes a sheet to label by hand in .eval/judge/RESULTS/",
     )
     answers.add_argument("--repeats", type=int, default=1, help="answers per question")
     answers.add_argument(
@@ -333,11 +345,27 @@ def _eval_retrieval(questions_file: Path, report_file: Path | None) -> int:
     return 0
 
 
+def _judge(settings: Settings, candidate: "Candidate") -> "Judge":
+    """The model judge, on the candidate's provider and model."""
+    from fin_assist.evals.judge import Judge
+    from fin_assist.llm import make_chat_model
+
+    judge_settings = settings.model_copy(
+        update={
+            "llm_provider": candidate.provider,
+            "llm_model": candidate.model,
+            "llm_temperature": candidate.temperature,
+        }
+    )
+    return Judge(make_chat_model(judge_settings), candidate.cost)
+
+
 def _eval_answers(args: argparse.Namespace, settings: Settings) -> int:
     """Answer the question set with each chosen model, save the runs, rebuild the report.
 
     With no model chosen, only the report is rebuilt from the saved runs.
     """
+    import json
     import tomllib
     from datetime import date
 
@@ -362,6 +390,11 @@ def _eval_answers(args: argparse.Namespace, settings: Settings) -> int:
     if unknown:
         print(f"unknown model names: {unknown}", file=sys.stderr)
         return 2
+    judge_candidates = [c for name in args.judge for c in candidates if c.name == name]
+    unknown_judges = sorted(set(args.judge) - {c.name for c in judge_candidates})
+    if unknown_judges:
+        print(f"unknown judge models: {unknown_judges}", file=sys.stderr)
+        return 2
     status = 0
     for candidate in (c for c in candidates if c.name in names):
         print(f"== {candidate.label} ({candidate.provider}: {candidate.model})", file=sys.stderr)
@@ -385,6 +418,7 @@ def _eval_answers(args: argparse.Namespace, settings: Settings) -> int:
             with open_session(
                 model_settings, planning=candidate.planning, command="eval-answers"
             ) as session:
+                judges = {c.name: _judge(settings, c) for c in judge_candidates}
                 runs = answers.run(
                     lambda: answers.new_thread(session),
                     questions,
@@ -392,7 +426,20 @@ def _eval_answers(args: argparse.Namespace, settings: Settings) -> int:
                     repeats=args.repeats,
                     pause=args.pause,
                     on_run=show,
+                    judges=judges,
                 )
+                for judge_candidate in judge_candidates:
+                    judge = judges[judge_candidate.name]
+                    name = f"{candidate.name}.by-{judge_candidate.name}.md"
+                    sheet = Path(".eval/judge") / args.results.name / name
+                    sheet.parent.mkdir(parents=True, exist_ok=True)
+                    title = f"# {candidate.label} judged by {judge_candidate.label}\n\n"
+                    sheet.write_text(title + "\n".join(judge.sheet), encoding="utf-8")
+                    records = "".join(
+                        json.dumps(r, ensure_ascii=False) + "\n" for r in judge.records
+                    )
+                    sheet.with_suffix(".jsonl").write_text(records, encoding="utf-8")
+                    print(f"   judge sheet: {sheet} (evidence: .jsonl)", file=sys.stderr)
         except (FinAssistError, psycopg.OperationalError) as error:
             print(f"   cannot start: {error}", file=sys.stderr)
             status = 1

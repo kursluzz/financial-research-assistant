@@ -51,6 +51,9 @@ Example outputs for both example questions and three more: [docs/examples/](docs
 Every remaining failure is the model's: an uncited figure, a wrong page. Six of the questions
 test the scope check: every model declined a recipe and a prompt injection without a tool, and
 no financial question was declined. Details: [answer evaluation](docs/research/answer-eval.md).
+Two model judges, Claude Sonnet 4.6 and Kimi K2.5, also check each claim against the sources it
+cites: they agree on 21 of 23 answers and caught three errors seeded into a real answer
+([model judge](docs/research/answer-eval.md#model-judge)).
 
 **Cost.** The first version ran on Claude Sonnet 4.6: about $0.09 per answer on average, and
 $0.45 to $0.97 for the second example question, which takes the most tool rounds. A comparison
@@ -298,10 +301,12 @@ Development: `ruff` (lint and format), `pyright` (strict), `pytest`. The locked 
 - Web figures can be traced to the page they came from but are not verified; the model may pick
   an aggregator over a company's own filing.
 - The answer evaluation is small (27 questions about one filing) and checked by code: figures,
-  required words, cited sections, tools, status. It does not judge the reasons an answer gives,
-  and web figures are checked only for a cited source
-  ([answer evaluation](docs/research/answer-eval.md)). A single golden run can end `partial` on
-  a correct installation about one time in eight.
+  required words, cited sections, tools, status. Whether a reason or a name says what its
+  source says is left to optional model judges (`--judge`, two from different model families,
+  agreeing on 21 of 23 answers), whose agreement with a person is not measured yet; web figures
+  are checked only for a cited source
+  ([answer evaluation](docs/research/answer-eval.md#model-judge)). A single golden run can end
+  `partial` on a correct installation about one time in eight.
 - The scope check is a model's judgment, not a security boundary: it reads the user's message,
   not web pages or tool results, and a crafted prompt may get past it.
 - Conversations live in memory and end with the process.
@@ -324,6 +329,10 @@ make golden             # the two example questions, live; fails if a check fail
 make eval-answers MODELS="haiku-5.5-anthropic"   # answer checks per model; calls the model
 make eval-answers       # rebuild the comparison report from the saved runs (free)
 ```
+
+Add `--judge sonnet-4.6-bedrock --judge kimi-k2.5` to `fin-assist eval-answers` to have two
+models check each answer against the sources it cites
+([model judge](docs/research/answer-eval.md#model-judge)).
 
 Without uv, after `pip install -r requirements-dev.txt`:
 

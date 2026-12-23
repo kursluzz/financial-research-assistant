@@ -221,3 +221,21 @@ def test_a_declined_question() -> None:
     )
     declined = result("I can only help with questions about companies.", status="declined")
     assert all(answers.check(question, declined, []).values())
+
+
+def test_ask_judges_the_answer_when_a_judge_is_given() -> None:
+    from fin_assist.evals.judge import Judge
+
+    reply = asks(
+        call(
+            "Judgement",
+            claims=[{"text": "R&D was $45,765 million", "cites": ["S1"], "supported": True}],
+            complete=True,
+        )
+    )
+    judge = Judge(ScriptedChatModel(script=[reply]), CHEAP.cost)
+    script = (asks(call("document_qa", query=LOOKUP)), says("R&D was $45,765 million [S1]."))
+    run = answers.ask(session(*script), RND, CHEAP, {"strict": judge})
+    verdict = run.judges["strict"]
+    assert (verdict.faithful, verdict.claims) == (True, 1)
+    assert run.passed  # the verdict is reported next to the checks, not counted in them

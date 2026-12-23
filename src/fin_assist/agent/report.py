@@ -21,7 +21,7 @@ def format_result(result: TurnResult) -> str:
         parts.append("Sources\n" + "\n".join(_source_line(s) for s in sources))
     calculations = result.cited_calculations()
     if calculations:
-        parts.append("Calculations\n" + "\n".join(_calculation_lines(c) for c in calculations))
+        parts.append("Calculations\n" + "\n".join(calculation_lines(c) for c in calculations))
     status = f"Status: {result.status} ({_STATUS_NOTES[result.status]})"
     if result.warnings:
         label = "Warnings" if result.status == "partial" else "Reason"
@@ -36,7 +36,7 @@ def _source_line(source: Source) -> str:
     return f"  [{source.id}] Apple 10-K FY2026: {source.location}"
 
 
-def _calculation_lines(calculation: Calculation) -> str:
+def calculation_lines(calculation: Calculation) -> str:
     lines = [
         f"  [{calculation.id}] {calculation.description} = {calculation.display}"
         f" ({calculation.formula})"
