@@ -8,7 +8,7 @@ from langchain_aws import ChatBedrockConverse
 
 from fin_assist.config import Settings
 from fin_assist.errors import ConfigError
-from fin_assist.llm import describe_provider_error, make_chat_model, temperature
+from fin_assist.llm import describe_provider_error, make_chat_model, temperature, tool_choices
 
 from ..chat_fakes import client_error
 
@@ -75,6 +75,32 @@ def test_without_llm_temperature_models_that_refuse_one_get_none(
     clean_env: pytest.MonkeyPatch, model_id: str, expected: float | None
 ) -> None:
     assert temperature(make(llm_model=model_id)) == expected
+
+
+@pytest.mark.parametrize(
+    ("model_id", "forced"),
+    [
+        ("moonshotai.kimi-k2.5", True),
+        ("qwen.qwen3-next-80b-a3b", True),
+        ("mistral.ministral-3-14b-instruct", True),
+        ("google.gemma-3-12b-it", True),
+        ("global.anthropic.claude-sonnet-4-6", False),  # langchain-aws knows Claude already
+        ("amazon.nova-pro-v1:0", False),
+    ],
+)
+def test_bedrock_models_checked_for_a_forced_tool_choice_declare_it(
+    clean_env: pytest.MonkeyPatch, model_id: str, forced: bool
+) -> None:
+    model = make_chat_model(make(llm_model=model_id))
+    assert isinstance(model, ChatBedrockConverse)
+    assert model.supports_tool_choice_values is not None
+    assert ("tool" in model.supports_tool_choice_values) == (
+        forced or "claude" in model_id or "nova" in model_id
+    )
+    if forced:
+        assert tool_choices(model_id) == ("auto", "any", "tool")
+    else:
+        assert tool_choices(model_id) is None
 
 
 def test_an_explicit_temperature_is_sent_to_any_model(clean_env: pytest.MonkeyPatch) -> None:

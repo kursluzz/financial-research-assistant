@@ -6,6 +6,8 @@ SDK's on the Anthropic API. What is still raised after them is a provider error
 (`PROVIDER_ERRORS`), and the agent ends the turn as `failed`.
 """
 
+from typing import Literal
+
 import anthropic
 import botocore.exceptions
 from botocore.config import Config
@@ -38,6 +40,28 @@ _NO_TEMPERATURE = (
     "claude-mythos-5",
     "kimi-k3",
 )
+
+
+# Bedrock models that obey a forced tool choice, checked with a Converse call on 2026-12-23.
+# langchain-aws forces a tool only for the families it lists (Claude, Nova, Mistral Large, GLM,
+# DeepSeek); for any other model it sends none, so the planner's structured-output call is a
+# suggestion, and a model may answer it by calling a tool from the prompt instead of the plan.
+_FORCED_TOOL_CHOICE = (
+    "moonshotai.kimi-k2",
+    "minimax.",
+    "openai.gpt-oss",
+    "mistral.",
+    "qwen.",
+    "google.gemma",
+    "nvidia.nemotron",
+)
+
+
+def tool_choices(model: str) -> tuple[Literal["auto", "any", "tool"], ...] | None:
+    """The tool choices to declare for a Bedrock model, or None to keep langchain-aws's own."""
+    if any(family in model for family in _FORCED_TOOL_CHOICE):
+        return ("auto", "any", "tool")
+    return None
 
 
 def temperature(settings: Settings) -> float | None:
@@ -73,6 +97,7 @@ def make_chat_model(settings: Settings) -> BaseChatModel:
         aws_session_token=settings.aws_session_token,
         temperature=temperature(settings),
         max_tokens=settings.llm_max_tokens,
+        supports_tool_choice_values=tool_choices(settings.model),
         config=_BEDROCK_CONFIG,
     )
 
