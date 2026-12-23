@@ -61,6 +61,9 @@ class Settings(BaseSettings):
     # The agent. Planning adds one model call per question; the choice is made when the graph
     # is built. A tool round is one model turn that asks for tools, however many it asks for.
     planning_enabled: bool = True
+    # A scope check before the agent, one short model call: questions outside companies, filings,
+    # securities and markets are declined without tools.
+    guardrails_enabled: bool = True
     agent_tool_rounds: int = 6
     # Earlier turns of an interactive session the model sees: question and final answer only.
     history_turns: int = 5

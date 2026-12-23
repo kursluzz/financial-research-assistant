@@ -1,32 +1,32 @@
 Runs of 2026-12-23; 9 questions. Prices: list prices in USD per million tokens, on demand, read 2026-12-23 (AWS Price List API, us-east-1; Anthropic pricing page).
 
-| Model | Provider | Price in / out ($/M) | Passed | Checks | Answered / partial / failed | Cost per answer | vs baseline | Time per answer | Re-asked (throttled) |
+| Model | Provider | Price in / out ($/M) | Passed | Checks | Answered / partial / declined / failed | Cost per answer | vs baseline | Time per answer | Re-asked (throttled) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Claude Haiku 5.5 | anthropic | 0.1 / 0.5 | 18/18 | 100% | 18 / 0 / 0 | $0.0035 | 4% | 7 s | 0 |
-| MiniMax M2.1 | bedrock | 0.3 / 1.2 | 18/18 | 100% | 18 / 0 / 0 | $0.0069 | 8% | 10 s | 0 |
-| Kimi K2.5 | bedrock | 0.6 / 3 | 18/18 | 100% | 18 / 0 / 0 | $0.0138 | 16% | 8 s | 0 |
-| Claude Sonnet 4.6 (baseline) | bedrock | 3 / 15 | 18/18 | 100% | 18 / 0 / 0 | $0.0887 | 100% | 10 s | 0 |
-| MiniMax M2.1, no plan | bedrock | 0.3 / 1.2 | 17/18 | 98% | 17 / 1 / 0 | $0.0074 | 8% | 17 s | 0 |
-| Claude Haiku 5.5, no plan | anthropic | 0.1 / 0.5 | 16/18 | 97% | 16 / 2 / 0 | $0.0031 | 3% | 5 s | 0 |
-| Ministral 3 14B, no plan | bedrock | 0.2 / 0.2 | 16/18 | 90% | 16 / 0 / 2 | $0.0066 | 7% | 4 s | 0 |
-| Ministral 3 14B | bedrock | 0.2 / 0.2 | 16/18 | 90% | 16 / 0 / 2 | $0.0079 | 9% | 6 s | 0 |
-| DeepSeek V3.2 | bedrock | 0.62 / 1.85 | 16/18 | 95% | 17 / 1 / 0 | $0.0187 | 21% | 27 s | 0 |
-| Kimi K2.5, no plan | bedrock | 0.6 / 3 | 15/18 | 95% | 18 / 0 / 0 | $0.0073 | 8% | 6 s | 0 |
-| Ministral 3 8B | bedrock | 0.15 / 0.15 | 13/18 | 82% | 16 / 1 / 1 | $0.0065 | 7% | 6 s | 0 |
-| Amazon Nova 2 Lite | bedrock | 0.3 / 2.5 | 13/18 | 84% | 14 / 3 / 1 | $0.0111 | 13% | 11 s | 0 |
-| GLM 4.7 Flash | bedrock | 0.07 / 0.4 | 11/18 | 85% | 14 / 3 / 1 | $0.0020 | 2% | 5 s | 0 |
-| GLM 4.7 Flash, no plan | bedrock | 0.07 / 0.4 | 11/18 | 87% | 15 / 3 / 0 | $0.0021 | 2% | 4 s | 0 |
-| Qwen3 Next 80B A3B | bedrock | 0.15 / 1.2 | 11/18 | 81% | 13 / 5 / 0 | $0.0063 | 7% | 8 s | 0 |
-| MiniMax M2.5 | bedrock | 0.3 / 1.2 | 11/18 | 68% | 11 / 1 / 6 | $0.0092 | 10% | 36 s | 0 |
-| Amazon Nova Pro | bedrock | 0.8 / 3.2 | 11/18 | 84% | 17 / 1 / 0 | $0.0243 | 27% | 8 s | 0 |
-| Mistral Large 3 | bedrock | 0.5 / 1.5 | 10/18 | 87% | 13 / 5 / 0 | $0.0149 | 17% | 8 s | 0 |
-| Ministral 3 3B | bedrock | 0.1 / 0.1 | 9/18 | 79% | 10 / 8 / 0 | $0.0037 | 4% | 5 s | 0 |
-| Qwen3 Next 80B A3B, no plan | bedrock | 0.15 / 1.2 | 9/18 | 79% | 16 / 2 / 0 | $0.0054 | 6% | 6 s | 0 |
-| gpt-oss-120b | bedrock | 0.15 / 0.6 | 7/18 | 71% | 5 / 13 / 0 | $0.0049 | 6% | 10 s | 0 |
-| Nemotron Nano 9B v2, no plan | bedrock | 0.06 / 0.23 | 4/18 | 69% | 5 / 13 / 0 | $0.0023 | 3% | 22 s | 0 |
-| Nemotron Nano 9B v2 | bedrock | 0.06 / 0.23 | 0/18 | 0% | 0 / 0 / 18 | $0.0003 | 0% | 7 s | 0 |
-| Gemma 3 12B, no plan | bedrock | 0.09 / 0.29 | 0/18 | 10% | 2 / 16 / 0 | $0.0003 | 0% | 4 s | 0 |
-| Gemma 3 12B | bedrock | 0.09 / 0.29 | 0/18 | 6% | 0 / 18 / 0 | $0.0005 | 1% | 7 s | 0 |
+| Claude Haiku 5.5 | anthropic | 0.1 / 0.5 | 18/18 | 100% | 18 / 0 / 0 / 0 | $0.0035 | 4% | 7 s | 0 |
+| MiniMax M2.1 | bedrock | 0.3 / 1.2 | 18/18 | 100% | 18 / 0 / 0 / 0 | $0.0069 | 8% | 10 s | 0 |
+| Kimi K2.5 | bedrock | 0.6 / 3 | 18/18 | 100% | 18 / 0 / 0 / 0 | $0.0138 | 16% | 8 s | 0 |
+| Claude Sonnet 4.6 (baseline) | bedrock | 3 / 15 | 18/18 | 100% | 18 / 0 / 0 / 0 | $0.0887 | 100% | 10 s | 0 |
+| MiniMax M2.1, no plan | bedrock | 0.3 / 1.2 | 17/18 | 98% | 17 / 1 / 0 / 0 | $0.0074 | 8% | 17 s | 0 |
+| Claude Haiku 5.5, no plan | anthropic | 0.1 / 0.5 | 16/18 | 97% | 16 / 2 / 0 / 0 | $0.0031 | 3% | 5 s | 0 |
+| Ministral 3 14B, no plan | bedrock | 0.2 / 0.2 | 16/18 | 90% | 16 / 0 / 0 / 2 | $0.0066 | 7% | 4 s | 0 |
+| Ministral 3 14B | bedrock | 0.2 / 0.2 | 16/18 | 90% | 16 / 0 / 0 / 2 | $0.0079 | 9% | 6 s | 0 |
+| DeepSeek V3.2 | bedrock | 0.62 / 1.85 | 16/18 | 95% | 17 / 1 / 0 / 0 | $0.0187 | 21% | 27 s | 0 |
+| Kimi K2.5, no plan | bedrock | 0.6 / 3 | 15/18 | 95% | 18 / 0 / 0 / 0 | $0.0073 | 8% | 6 s | 0 |
+| Ministral 3 8B | bedrock | 0.15 / 0.15 | 13/18 | 82% | 16 / 1 / 0 / 1 | $0.0065 | 7% | 6 s | 0 |
+| Amazon Nova 2 Lite | bedrock | 0.3 / 2.5 | 13/18 | 84% | 14 / 3 / 0 / 1 | $0.0111 | 13% | 11 s | 0 |
+| GLM 4.7 Flash | bedrock | 0.07 / 0.4 | 11/18 | 85% | 14 / 3 / 0 / 1 | $0.0020 | 2% | 5 s | 0 |
+| GLM 4.7 Flash, no plan | bedrock | 0.07 / 0.4 | 11/18 | 87% | 15 / 3 / 0 / 0 | $0.0021 | 2% | 4 s | 0 |
+| Qwen3 Next 80B A3B | bedrock | 0.15 / 1.2 | 11/18 | 81% | 13 / 5 / 0 / 0 | $0.0063 | 7% | 8 s | 0 |
+| MiniMax M2.5 | bedrock | 0.3 / 1.2 | 11/18 | 68% | 11 / 1 / 0 / 6 | $0.0092 | 10% | 36 s | 0 |
+| Amazon Nova Pro | bedrock | 0.8 / 3.2 | 11/18 | 84% | 17 / 1 / 0 / 0 | $0.0243 | 27% | 8 s | 0 |
+| Mistral Large 3 | bedrock | 0.5 / 1.5 | 10/18 | 87% | 13 / 5 / 0 / 0 | $0.0149 | 17% | 8 s | 0 |
+| Ministral 3 3B | bedrock | 0.1 / 0.1 | 9/18 | 79% | 10 / 8 / 0 / 0 | $0.0037 | 4% | 5 s | 0 |
+| Qwen3 Next 80B A3B, no plan | bedrock | 0.15 / 1.2 | 9/18 | 79% | 16 / 2 / 0 / 0 | $0.0054 | 6% | 6 s | 0 |
+| gpt-oss-120b | bedrock | 0.15 / 0.6 | 7/18 | 71% | 5 / 13 / 0 / 0 | $0.0049 | 6% | 10 s | 0 |
+| Nemotron Nano 9B v2, no plan | bedrock | 0.06 / 0.23 | 4/18 | 69% | 5 / 13 / 0 / 0 | $0.0023 | 3% | 22 s | 0 |
+| Nemotron Nano 9B v2 | bedrock | 0.06 / 0.23 | 0/18 | 0% | 0 / 0 / 0 / 18 | $0.0003 | 0% | 7 s | 0 |
+| Gemma 3 12B, no plan | bedrock | 0.09 / 0.29 | 0/18 | 10% | 2 / 16 / 0 / 0 | $0.0003 | 0% | 4 s | 0 |
+| Gemma 3 12B | bedrock | 0.09 / 0.29 | 0/18 | 6% | 0 / 18 / 0 / 0 | $0.0005 | 1% | 7 s | 0 |
 
 ## By question
 

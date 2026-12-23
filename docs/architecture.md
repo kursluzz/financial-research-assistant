@@ -16,7 +16,7 @@ fin-assist ask / chat  (cli.py)
 Session (agent/session.py): one LangGraph thread, in-memory checkpointer
         |
         v
-Graph (agent/graph.py): plan -> agent <-> tools -> validate -> finalize
+Graph (agent/graph.py): guard -> plan -> agent <-> tools -> validate -> finalize
         |                         |                    |
         |                  ToolNode: document_qa   citation check
         |                            web_search    (agent/citations.py)
@@ -30,7 +30,7 @@ or ChatAnthropic            calculation (agent/calculate.py) -> Decimal
 | Module | Role |
 | --- | --- |
 | `llm.py` | The chat model of the configured provider; the list of provider errors |
-| `agent/state.py` | Graph state, plan schema, source and calculation records |
+| `agent/state.py` | Graph state, scope and plan schemas, source and calculation records |
 | `agent/graph.py` | Nodes, routing functions, statuses; builds and compiles the graph |
 | `agent/tools.py` | The three tools, the id ledger, how results are shown to the model |
 | `agent/filing.py` | The filing as the tools see it: search with Item filters, tables, facts |
@@ -40,14 +40,17 @@ or ChatAnthropic            calculation (agent/calculate.py) -> Decimal
 | `agent/history.py` | Turn boundaries and what the model sees of earlier turns |
 | `agent/session.py`, `agent/report.py`, `agent/runtime.py` | A conversation, its output, its wiring |
 | `agent/tracing.py` | Optional Langfuse tracing: one trace per question |
-| `agent/prompts/*.md` | Every text the model reads: system, planner, budget, correction, tool descriptions |
+| `agent/prompts/*.md` | Every text the model reads: system, scope check, declined reply, planner, budget, correction, tool descriptions |
 
 ## The graph
 
 ```mermaid
 flowchart TD
-    START((START)) -->|planning on| plan
-    START -.->|planning off| agent
+    START((START)) --> guard
+    guard -->|in scope| plan
+    guard -.->|greeting, or planning off| agent
+    guard -->|out of scope| decline
+    decline --> finalize
     plan -->|plan| agent
     plan -->|error| finalize
     agent -->|tool calls, within budget| tools
@@ -59,13 +62,16 @@ flowchart TD
     finalize --> END((END))
 ```
 
-Planning is chosen when the graph is built (`PLANNING_ENABLED`, `--plan` / `--no-plan`), not
-per question; without it the graph has no `plan` node. Every routing decision is a function
-(`route_after_plan`, `route_after_agent`, `route_after_validate`); nodes only return state
+Planning and the scope check are chosen when the graph is built (`PLANNING_ENABLED`,
+`--plan` / `--no-plan`, `GUARDRAILS_ENABLED`), not per question; without them the graph has no
+`plan` or `guard` node, and starts at the next one (`plan`, or `agent`). Every routing decision is a function (`route_after_guard`,
+`route_after_plan`, `route_after_agent`, `route_after_validate`); nodes only return state
 updates.
 
 | Node | What it does |
 | --- | --- |
+| `guard` | Asks the model for a `ScopeCheck` (structured output through function calling, like the plan) with the system prompt `guard.md` and the recent turns, so a follow-up such as "And Microsoft's?" stays in scope. `in_scope`: companies, filings, securities, markets, the economy, investment questions included; `conversation`: a greeting or a question about the assistant; `out_of_scope`: anything else, requests to ignore the instructions included. When the call fails or its reply is invalid, it logs a warning and the question goes on as `in_scope`: the system prompt has the same rule, so a failed check does not block a question. |
+| `decline` | Adds the fixed reply `declined.md` (what the assistant answers, with examples) as the turn's answer. No tool and no further model call. |
 | `plan` | Asks the model for a `Plan` of at most 5 steps, each naming one tool, with structured output through function calling (Bedrock rejects `maxItems` in its JSON-schema mode; see the [provider spike](research/provider-spike.md)). A provider error, an invalid plan (more than 5 steps, an unknown tool) or a reply without a plan sets `error`. An empty plan is valid, for messages that need no tool. |
 | `agent` | Calls the model with the three tools bound. The system prompt is `system.md` plus the plan (`plan_context.md`), the same for every call of a turn; once the budget is used, `budget.md` is added as a message. It counts a tool round when the reply asks for tools. A provider error sets `error`. |
 | `tools` | LangGraph's `ToolNode`. Each tool returns a `Command` that adds its `ToolMessage` and its records (sources or a calculation) to the state. |
@@ -182,6 +188,7 @@ issues as warnings.
 | `partial` | Issues remain after the one correction, or the budget ran out while correcting an answer | Shown, with warnings |
 | `exhausted` | The model asked for a tool after the budget, before any answer | None; the reason |
 | `failed` | A provider error (after the SDK's retries), a planner failure, or no answer text even after the correction | None; the reason |
+| `declined` | The scope check found the message outside the assistant's scope | The fixed reply |
 
 Provider errors are botocore's `ClientError` and `BotoCoreError` and the `anthropic` SDK's
 `APIError`; they are caught in the nodes that call the model and described with their code and
@@ -206,7 +213,8 @@ are not valid in a new one; the agent searches again.
    checks that a filing is indexed, creates the tools and compiles the graph. Configuration and
    database errors end here, before any question.
 3. Each question is one `graph.stream(new_turn(question))` on the session's thread. The steps
-   are printed to stderr as they happen: the plan, each tool call, the citation check.
+   are printed to stderr as they happen: the scope check, the plan, each tool call, the
+   citation check.
 4. The result is printed to stdout: the answer, the sources and calculations it cites, and the
    status with its warnings or reason. With tracing on, the link to the question's trace follows
    on stderr.
@@ -229,13 +237,14 @@ Langfuse:
 ```
 ask | chat (agent span)      input: the question; output: status, answer, warnings
   LangGraph                  the graph run, recorded by Langfuse's LangChain callback handler
+    guard                    the scope check's model call
     plan                     the planner's model call (generation: model, tokens, cost)
     agent                    each model call, with the prompts it was sent
     tools                    each tool call with its arguments and result
     validate, finalize
 ```
 
-The trace carries the model, planning and tool budget as metadata, and the tags `fin-assist`,
+The trace carries the model, planning, the scope check and tool budget as metadata, and the tags `fin-assist`,
 the command and `status:<status>`; a `failed` turn is marked as an error. The questions of one
 `chat` share a Langfuse session, so they read as one conversation. Without keys nothing is set
 up; `doctor` checks the keys when they are set. Tracing sends the questions, the prompts and the
@@ -255,6 +264,10 @@ tool results (filing passages, web pages) to the Langfuse server in `LANGFUSE_BA
   company's own filing; the period and definition behind it are the page's.
 - The model sometimes adds a sentence about its own work to a corrected answer ("I need to
   compute ..."). The prompts forbid it; nothing removes it.
+- The scope check is a model's judgment and a topical rail, not a security boundary: it reads
+  the user's message only, not tool results or web pages, and a crafted prompt may get past it.
+  A wrong refusal of a financial question is the worse error, so the prompt leans to in scope
+  ([ADR 0011](adr/0011-scope-check-before-the-agent.md)).
 - Sessions live in memory; there are no saved sessions or approval pauses yet (ADR 0007).
 - The prompts give the model the date the session started, so "current" web searches look
   for recent data; a session left open past midnight keeps the earlier date.

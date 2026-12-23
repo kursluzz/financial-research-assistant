@@ -23,7 +23,7 @@ from fin_assist.agent.tools import Ledger, build_tools
 from fin_assist.retrieval.search import Hit
 
 from ...agent_fakes import INCOME_STATEMENT_HIT, RISK_HITS, FakeFiling, FakeWeb
-from ...chat_fakes import ScriptedChatModel, asks, call, client_error, plan, says
+from ...chat_fakes import ScriptedChatModel, asks, call, client_error, plan, says, scope
 
 QUESTION = "What share of net sales did Apple spend on R&D?"
 LOOKUP = "research and development total net sales"
@@ -48,13 +48,14 @@ class SlowFiling(FakeFiling):
 def session(
     *script: AIMessage | BaseException,
     planning: bool = True,
+    guard: bool = False,
     rounds: int = 6,
     filing: FakeFiling | None = None,
 ) -> tuple[ScriptedChatModel, Session, FakeFiling]:
     filing = filing or FakeFiling({LOOKUP: [INCOME_STATEMENT_HIT], "risks": RISK_HITS})
     model = ScriptedChatModel(script=list(script))
     tools = build_tools(filing, FakeWeb(), Ledger())
-    settings = AgentSettings(planning=planning, tool_rounds=rounds)
+    settings = AgentSettings(planning=planning, guard=guard, tool_rounds=rounds)
     graph = build_graph(model, tools, settings, memory_checkpointer())
     return model, Session(graph, tool_rounds=rounds), filing
 
@@ -101,7 +102,7 @@ def test_with_planning_the_plan_comes_first_and_guides_the_agent() -> None:
 def test_the_prompts_give_the_model_today_s_date() -> None:
     model = ScriptedChatModel(script=[plan(), says("Hello.")])
     tools = build_tools(FakeFiling({}), FakeWeb(), Ledger())
-    settings = AgentSettings(today=date(2026, 12, 22))
+    settings = AgentSettings(guard=False, today=date(2026, 12, 22))
     chat = Session(build_graph(model, tools, settings, memory_checkpointer()), tool_rounds=6)
     chat.ask("Hi")
     assert "Today is December 22, 2026" in system_prompt(model, 0)  # the planner
@@ -346,3 +347,101 @@ def test_a_turn_stopped_with_ctrl_c_leaves_the_session_usable() -> None:
         chat.ask(QUESTION)
     result = chat.ask(QUESTION)
     assert result.status == "answered"
+
+
+# The scope check (guard): what the assistant answers at all.
+
+DECLINED = "I can only help with questions about companies"
+
+
+def test_an_out_of_scope_question_is_declined_with_one_model_call() -> None:
+    model, chat, filing = session(scope("out_of_scope"), guard=True)
+    result = chat.ask("How do I bake a chocolate cake?")
+    assert result.status == "declined"
+    assert result.answer is not None and result.answer.startswith(DECLINED)
+    assert result.plan is None and result.warnings == ()
+    assert len(model.calls) == 1 and filing.queries == []
+    assert "out_of_scope" in system_prompt(model, 0)
+    assert model.structured_method == "function_calling"
+
+
+def test_a_greeting_goes_to_the_agent_without_a_plan() -> None:
+    hello = "Hello! I answer questions about Apple's 10-K for fiscal 2026."
+    model, chat, _ = session(scope("conversation"), says(hello), guard=True)
+    result = chat.ask("Hi!")
+    assert (result.status, result.answer, result.plan) == ("answered", hello, None)
+    assert "You are a financial research assistant" in system_prompt(model, 1)
+
+
+def test_an_in_scope_question_is_planned_and_answered() -> None:
+    model, chat, _ = session(
+        scope("in_scope"),
+        plan(("document_qa", "find R&D")),
+        lookup(),
+        share(),
+        says(ANSWER),
+        guard=True,
+    )
+    result = chat.ask(QUESTION)
+    assert result.status == "answered" and result.plan is not None
+    assert "Never plan a filing search for another company" in system_prompt(model, 1)
+
+
+def test_without_planning_an_in_scope_question_goes_to_the_agent() -> None:
+    model, chat, _ = session(
+        scope("in_scope"), lookup(), share(), says(ANSWER), guard=True, planning=False
+    )
+    assert chat.ask(QUESTION).status == "answered"
+    assert "You are a financial research assistant" in system_prompt(model, 1)
+
+
+def test_the_scope_check_reads_the_earlier_turns() -> None:
+    model, chat, _ = session(
+        scope("in_scope"),
+        lookup(),
+        share(),
+        says(ANSWER),
+        scope("in_scope"),
+        says("Microsoft is not in the filing."),
+        guard=True,
+        planning=False,
+    )
+    chat.ask(QUESTION)
+    chat.ask("And Microsoft's?")
+    guard_call = model.calls[4]
+    assert [m.text for m in guard_call[1:]] == [QUESTION, ANSWER, "And Microsoft's?"]
+
+
+def test_a_declined_turn_is_part_of_the_conversation() -> None:
+    model, chat, _ = session(
+        scope("out_of_scope"), scope("in_scope"), says("Hello again."), guard=True, planning=False
+    )
+    chat.ask("Write me a poem.")
+    chat.ask("Hi")
+    agent_call = model.calls[2]
+    assert agent_call[1].text == "Write me a poem."
+    assert agent_call[2].text.startswith(DECLINED)
+
+
+def test_a_failed_scope_check_lets_the_question_through(caplog: pytest.LogCaptureFixture) -> None:
+    _, chat, _ = session(
+        client_error("ThrottlingException", 429), says("Hello."), guard=True, planning=False
+    )
+    with caplog.at_level(logging.WARNING):
+        result = chat.ask("Hi")
+    assert result.status == "answered"
+    assert "scope check failed" in caplog.text
+
+
+def test_an_invalid_scope_reply_lets_the_question_through() -> None:
+    _, chat, _ = session(
+        asks(call("ScopeCheck", scope="maybe")), says("Hello."), guard=True, planning=False
+    )
+    assert chat.ask("Hi").status == "answered"
+
+
+def test_without_the_guard_there_is_no_scope_check() -> None:
+    _, chat, _ = session(plan(), says("Hello."))
+    assert "guard" not in chat.graph.get_graph().nodes
+    _, chat, _ = session(says("Hello."), guard=True)
+    assert "guard" in chat.graph.get_graph().nodes

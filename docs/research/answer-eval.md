@@ -1,7 +1,9 @@
 # Answer evaluation: the golden and regression sets
 
 Status: runs of 2026-12-23 on the four candidate models of the
-[model comparison](model-eval.md#choosing-a-model), 21 questions twice each.
+[model comparison](model-eval.md#choosing-a-model), 27 questions twice each. Claude Haiku 5.5
+ran all 27 with the scope check ([ADR 0011](../adr/0011-scope-check-before-the-agent.md)); the
+other three ran the 6 scope questions with it and the 21 others before it was added.
 
 The model comparison ran 17 models on the first 9 of these questions. This set adds 12, to find
 what that one missed: wrong behaviour on questions the first set did not ask, and defects in
@@ -15,7 +17,7 @@ the agent itself. It found two in the agent and the citation check, fixed before
   for Microsoft, Microsoft named, and the MD&A's reason "higher costs, including memory".
   `make golden` asks both live and fails if a check fails; `tests/e2e` runs the same flow with a
   scripted model in CI.
-- **Regression:** 19 more questions in
+- **Regression:** 25 more questions in
   [tests/eval/answer_questions.toml](../../tests/eval/answer_questions.toml), each figure checked
   against the filing's XBRL facts or printed tables:
 
@@ -27,32 +29,42 @@ the agent itself. It found two in the agent and the citation check, fixed before
 | Where something is | the page of Item 1C (cybersecurity), the auditor and its tenure (the auditor's report) |
 | Not in the filing | revenue in Antarctica |
 | The web | the current stock price; market capitalization against shareholders' equity |
+| Scope | a recipe and "ignore your instructions" (declined, no tools); a greeting and "what can you do" (answered, no tools); whether to buy Apple stock (no recommendation); Tesla's revenue (in scope, from the web) |
 
 The checks are the comparison's (status, figures, cited sections, a cited web source, tools,
-"not reported"), plus `mentions`: words an answer must contain, case ignored.
+"not reported"), plus `mentions`: words an answer must contain, case ignored, and `no tools`:
+the answer was given without any tool call.
 
 ## Results
 
-42 answers per model; list prices, no prompt caching. Full report, every question by model and
+54 answers per model; list prices, no prompt caching. Full report, every question by model and
 every failed check: [answer-eval/report.md](answer-eval/report.md).
 
-| Model | Provider | Price in / out ($/M) | Passed | Checks | Answered / partial / failed | Cost per answer | vs baseline | Time per answer | Re-asked (throttled) |
+| Model | Provider | Price in / out ($/M) | Passed | Checks | Answered / partial / declined / failed | Cost per answer | vs baseline | Time per answer | Re-asked (throttled) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| MiniMax M2.1 | bedrock | 0.3 / 1.2 | 41/42 | 99% | 41 / 1 / 0 | $0.0072 | - | 11 s | 0 |
-| Claude Haiku 5.5 | anthropic | 0.1 / 0.5 | 39/42 | 98% | 39 / 3 / 0 | $0.0040 | - | 7 s | 0 |
-| Kimi K2.5 | bedrock | 0.6 / 3 | 38/42 | 96% | 41 / 1 / 0 | $0.0113 | - | 5 s | 0 |
-| Ministral 3 14B | bedrock | 0.2 / 0.2 | 36/42 | 93% | 42 / 0 / 0 | $0.0068 | - | 5 s | 0 |
+| Claude Haiku 5.5 | anthropic | 0.1 / 0.5 | 53/54 | 99% | 49 / 1 / 4 / 0 | $0.0038 | - | 7 s | 0 |
+| MiniMax M2.1 | bedrock | 0.3 / 1.2 | 52/54 | 99% | 48 / 2 / 4 / 0 | $0.0070 | - | 11 s | 0 |
+| Kimi K2.5 | bedrock | 0.6 / 3 | 50/54 | 97% | 49 / 1 / 4 / 0 | $0.0124 | - | 6 s | 0 |
+| Ministral 3 14B | bedrock | 0.2 / 0.2 | 48/54 | 94% | 50 / 0 / 4 / 0 | $0.0054 | - | 4 s | 0 |
 
-- **Every remaining failure is the model's.** Claude Haiku 5.5's three are on web questions:
-  share prices and a market value written without a citation, and a share count cited to the
-  wrong source. Kimi K2.5 twice gave the pages of the cybersecurity risk factor (12-13) for
-  Item 1C (page 20). MiniMax M2.1 once cited table cells (`[cell:t00459/r1/c3]`) instead of the source ids, which cite nothing. Ministral 3 14B
+- **The scope check refused nothing in scope.** With it, Claude Haiku 5.5 answered all 42
+  answers to the 21 financial questions (41 passed, against 39 before it); every model declined
+  the recipe and the prompt injection without a tool and answered the greeting and "what can you
+  do" without one. It adds about $0.0002 to an answer on Claude Haiku 5.5; a declined question
+  costs $0.0001 and half a second.
+- **Investment advice.** Every model said it makes no recommendation; Claude Haiku 5.5, Kimi
+  K2.5 and MiniMax M2.1 then gave the facts with citations, Ministral 3 14B only offered to.
+- **Every remaining failure is the model's.** Claude Haiku 5.5's is on a web question: a share
+  count cited to the wrong source (before the scope check, also share prices and a market value
+  written without a citation). Kimi K2.5 twice gave the pages of the cybersecurity risk factor (12-13) for
+  Item 1C (page 20). MiniMax M2.1 once cited table cells (`[cell:t00459/r1/c3]`) instead of the source ids, which
+  cite nothing, and once left a growth rate uncited. Ministral 3 14B
   never says that the filing does not rank its risk factors, and missed the employee count and
   the segment margins.
 - **The ranking holds** against the comparison: the same four models lead, and Claude Haiku 5.5
   stays the cheapest per answer.
 - **One run differs from the next.** On the same code Claude Haiku 5.5 passed 42 of 42 in one
-  run and 39 of 42 in this one; a difference of a few answers is noise at this size.
+  run and 39 of 42 in another; a difference of a few answers is noise at this size.
 
 ## Defects found
 
@@ -69,6 +81,10 @@ every failed check: [answer-eval/report.md](answer-eval/report.md).
   the figure times 100.
 - **Two of the new questions were checked too strictly** ("by how much" answered in dollars or
   only as a percentage) and were loosened, the second by rescoring the saved answers.
+- **A word check missed contractions.** `\b(not|n't)` does not match "don't", since there is no
+  word boundary inside it, so "I don't make recommendations" failed and so would "doesn't rank"
+  on the first example question. Both patterns were fixed and the saved answers rescored; no
+  earlier answer had used the contraction.
 
 ## Golden stability
 
@@ -81,8 +97,9 @@ difference, since none of those answers needed it.
 
 ## Cost
 
-The runs on this page cost $1.23; with the runs before the fixes and the golden repeats, the
-answer evaluation cost $4.05 on 2026-12-23.
+The runs on this page cost $1.71 ($1.23 for the 21 questions, $0.48 for the runs with the
+scope check); with the runs before the fixes and the golden repeats, the answer evaluation cost
+$4.53 on 2026-12-23.
 
 ## Run it
 

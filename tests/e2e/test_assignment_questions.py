@@ -1,7 +1,8 @@
 """The two questions of the assignment, end to end through `fin-assist ask`.
 
 The model is scripted and the filing and the web are fakes, so nothing calls a provider; the
-rest is the real path: CLI, session, graph, tools, `calculate` and the citation check.
+rest is the real path: CLI, session, graph (the scope check included), tools, `calculate` and the
+citation check.
 """
 
 from collections.abc import Generator, Iterator
@@ -25,7 +26,7 @@ from ..agent_fakes import (
     FakeFiling,
     FakeWeb,
 )
-from ..chat_fakes import ScriptedChatModel, asks, call, plan, says
+from ..chat_fakes import ScriptedChatModel, asks, call, plan, says, scope
 
 QUESTION_1 = (
     "What are Apple's top 3 risk factors mentioned in their latest 10-K, and what percentage of "
@@ -35,6 +36,8 @@ QUESTION_2 = (
     "How does Apple's gross margin compare to Microsoft's current gross margin, and what reasons "
     "does Apple cite in their 10-K for any margin pressure?"
 )
+
+OFF_TOPIC = "How do I bake a chocolate cake?"
 
 FILING = {
     "risk factors": RISK_HITS,
@@ -77,6 +80,7 @@ time [S3]."""
 def scripts() -> dict[str, list[object]]:
     return {
         QUESTION_1: [
+            scope("in_scope"),
             plan(
                 ("document_qa", "Find the risk factors in Item 1A"),
                 ("document_qa", "Find R&D expense and total net sales"),
@@ -97,6 +101,7 @@ def scripts() -> dict[str, list[object]]:
             says(ANSWER_1),
         ],
         QUESTION_2: [
+            scope("in_scope"),
             plan(
                 ("document_qa", "Find Apple's gross margin and net sales"),
                 ("web_search", "Find Microsoft's current gross margin"),
@@ -127,6 +132,7 @@ def scripts() -> dict[str, list[object]]:
             ),
             says(ANSWER_2),
         ],
+        OFF_TOPIC: [scope("out_of_scope")],
     }
 
 
@@ -231,3 +237,16 @@ def test_question_2_gross_margin_against_microsoft_and_margin_pressure(
     assert "a = Microsoft fiscal 2026 results (test page) (web, unverified): 68.8%" in out
     assert "web: Microsoft fiscal 2026 results (test page)" in out
     assert "Status: answered" in out
+
+
+def test_a_question_outside_the_assistant_s_scope_is_declined(
+    run: Run, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["ask", OFF_TOPIC]) == 0
+    out, err = capsys.readouterr()
+    assert run.results[0].status == "declined"
+    assert len(run.model.calls) == 1
+    assert run.filing.queries == [] and run.web.queries == []
+    assert "I can only help with questions about companies" in out
+    assert "Status: declined" in out
+    assert "scope: out_of_scope" in err

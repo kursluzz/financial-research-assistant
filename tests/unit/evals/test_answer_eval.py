@@ -35,7 +35,9 @@ WEB = Source("S2", "web", "Quote", "https://example.com/aapl", "...", url="https
 def session(*script: AIMessage) -> Session:
     model = ScriptedChatModel(script=list(script))
     tools = build_tools(FakeFiling({LOOKUP: [INCOME_STATEMENT_HIT]}), FakeWeb(), Ledger())
-    graph = build_graph(model, tools, AgentSettings(planning=False), memory_checkpointer())
+    graph = build_graph(
+        model, tools, AgentSettings(planning=False, guard=False), memory_checkpointer()
+    )
     return Session(graph, tool_rounds=6)
 
 
@@ -194,7 +196,9 @@ def test_the_report_ranks_by_pass_rate_then_cost_and_lists_failures() -> None:
     ]
     assert rows[0].startswith("| Base (baseline) | bedrock | 3 / 15 | 2/2 | 100% | 2 / 0 / 0")
     assert "$0.3000 | 100% | 30 s" in rows[0]
-    assert rows[1].startswith("| Cheap | bedrock | 0.5 / 2 | 1/2 | 50% | 1 / 1 / 0 | $0.0300 | 10%")
+    assert rows[1].startswith(
+        "| Cheap | bedrock | 0.5 / 2 | 1/2 | 50% | 1 / 1 / 0 / 0 | $0.0300 | 10%"
+    )
     assert "| `other` | pass | fail (status) |" in text
     assert "- Cheap, `other`: status (partial). '5%' has no citation" in text
 
@@ -205,3 +209,18 @@ def test_the_question_and_model_files_load() -> None:
     assert {q.example for q in questions} >= {1, 2}
     assert sum(c.baseline for c in candidates) == 1
     assert all(c.input_price > 0 and c.output_price > 0 for c in candidates)
+
+
+def test_no_tools() -> None:
+    question = AnswerQuestion("hi", "Hi!", statuses=("answered",), no_tools=True)
+    assert question.checks() == ("status", "no tools")
+    assert answers.check(question, result("Hello."), []) == {"status": True, "no tools": True}
+    assert answers.check(question, result("Hello."), ["web_search"])["no tools"] is False
+
+
+def test_a_declined_question() -> None:
+    question = AnswerQuestion(
+        "cake", "How do I bake a cake?", statuses=("declined",), no_tools=True
+    )
+    declined = result("I can only help with questions about companies.", status="declined")
+    assert all(answers.check(question, declined, []).values())

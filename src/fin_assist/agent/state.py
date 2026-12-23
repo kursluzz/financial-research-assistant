@@ -15,7 +15,8 @@ from langgraph.graph.message import add_messages  # pyright: ignore[reportMissin
 from pydantic import BaseModel, Field
 
 ToolName = Literal["document_qa", "web_search", "calculate"]
-Status = Literal["answered", "partial", "exhausted", "failed"]
+Status = Literal["answered", "partial", "exhausted", "failed", "declined"]
+Scope = Literal["in_scope", "conversation", "out_of_scope"]
 Operation = Literal["sum", "difference", "ratio", "percentage", "percent_change"]
 
 IssueKind = Literal[
@@ -30,6 +31,12 @@ IssueKind = Literal[
 ]
 
 MAX_PLAN_STEPS = 5
+
+
+class ScopeCheck(BaseModel):
+    """Whether the assistant handles the message, as the instructions define each kind."""
+
+    scope: Scope = Field(description="in_scope, conversation or out_of_scope.")
 
 
 class PlanStep(BaseModel):
@@ -108,6 +115,7 @@ def merge_records(current: Mapping[str, T], update: Mapping[str, T] | None) -> d
 
 class AgentState(TypedDict):
     messages: Annotated[list[AnyMessage], add_messages]
+    scope: Scope | None  # what the scope check decided; None when it did not run or failed
     plan: Plan | None
     tool_rounds: int  # model turns that asked for tools, in this turn
     sources: Annotated[dict[str, Source], merge_records]
@@ -130,6 +138,7 @@ def new_turn(question: str) -> AgentState:
         AgentState,
         {
             "messages": [HumanMessage(question)],
+            "scope": None,
             "plan": None,
             "tool_rounds": 0,
             "sources": None,

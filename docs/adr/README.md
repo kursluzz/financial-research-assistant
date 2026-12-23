@@ -14,3 +14,4 @@ Each file records one decision: the context, what was decided, what it costs, an
 | [0008](0008-local-embeddings.md) | Local embeddings with fastembed (bge-small-en-v1.5) | Accepted |
 | [0009](0009-hybrid-retrieval.md) | Hybrid retrieval with rank fusion and one level of cross-references | Accepted |
 | [0010](0010-default-models-from-the-answer-evaluation.md) | Default models: Kimi K2.5 on Bedrock, Claude Haiku 5.5 on the Anthropic API | Accepted |
+| [0011](0011-scope-check-before-the-agent.md) | A scope check before the agent: off-topic questions declined, no investment advice | Accepted |

@@ -41,15 +41,16 @@ Example outputs for both example questions and three more: [docs/examples/](docs
 **Answers**, checked by code on [questions with known answers](tests/eval/answer_questions.toml)
 (figures, required words, cited sections, web sources, tools, status), 2 answers per question:
 
-| Model | Provider | Example questions + 19 more | Cost per answer |
+| Model | Provider | Example questions + 25 more | Cost per answer |
 | --- | --- | --- | --- |
-| Claude Haiku 5.5 (default on the Anthropic API) | Anthropic API | 39/42 | $0.004 |
-| MiniMax M2.1 | Bedrock | 41/42 | $0.007 |
-| Kimi K2.5 (default on Bedrock) | Bedrock | 38/42 | $0.011 |
-| Ministral 3 14B | Bedrock | 36/42 | $0.007 |
+| Claude Haiku 5.5 (default on the Anthropic API) | Anthropic API | 53/54 | $0.004 |
+| MiniMax M2.1 | Bedrock | 52/54 | $0.007 |
+| Kimi K2.5 (default on Bedrock) | Bedrock | 50/54 | $0.012 |
+| Ministral 3 14B | Bedrock | 48/54 | $0.005 |
 
-Every remaining failure is the model's: an uncited figure, a wrong page. Details:
-[answer evaluation](docs/research/answer-eval.md).
+Every remaining failure is the model's: an uncited figure, a wrong page. Six of the questions
+test the scope check: every model declined a recipe and a prompt injection without a tool, and
+no financial question was declined. Details: [answer evaluation](docs/research/answer-eval.md).
 
 **Cost.** The first version ran on Claude Sonnet 4.6: about $0.09 per answer on average, and
 $0.45 to $0.97 for the second example question, which takes the most tool rounds. A comparison
@@ -110,13 +111,14 @@ python src/main.py ask "What are Apple's top 3 risk factors mentioned in their l
 python src/main.py ask "How does Apple's gross margin compare to Microsoft's current gross margin, and what reasons does Apple cite in their 10-K for any margin pressure?"
 ```
 
-The steps go to stderr as they run (the plan, each tool call, the citation check); the answer,
-its sources and calculations, and its status go to stdout:
+The steps go to stderr as they run (the scope check, the plan, each tool call, the citation
+check); the answer, its sources and calculations, and its status go to stdout:
 
 - `answered`: the answer passed the citation check;
 - `partial`: the answer is shown with the problems the check could not get fixed;
 - `exhausted`: the tool budget ran out before an answer;
-- `failed`: no answer; the reason is shown (for example, the model could not be reached).
+- `failed`: no answer; the reason is shown (for example, the model could not be reached);
+- `declined`: the question is outside what the assistant answers (see the scope check below).
 
 Options: `--no-plan` skips the planning step, `--quiet` hides the steps, `-v` / `--verbose`
 logs each tool result, calculation and the final status. They go before or after the command:
@@ -130,7 +132,9 @@ model and fake search results: `pytest tests/e2e`.
 
 ```mermaid
 flowchart LR
-    Q[question] --> P[plan]
+    Q[question] --> G[scope check]
+    G -->|off topic| X[declined]
+    G --> P[plan]
     P --> A[agent: chat model]
     A -->|tool calls| T[tools]
     T --> A
@@ -142,10 +146,19 @@ flowchart LR
     T --- C[calculate:<br/>Decimal]
 ```
 
-- **Graph.** A LangGraph `StateGraph`, built by hand: `plan -> agent <-> tools -> validate ->
-  finalize` ([ADR 0007](docs/adr/0007-langgraph-agent-orchestration.md)). The planner writes up
-  to 5 steps, each naming one tool, and the plan is shown before anything runs. The agent node
-  calls the chat model with the three tools bound; LangGraph's `ToolNode` runs the calls it asks for.
+- **Graph.** A LangGraph `StateGraph`, built by hand: `guard -> plan -> agent <-> tools ->
+  validate -> finalize` ([ADR 0007](docs/adr/0007-langgraph-agent-orchestration.md)). The
+  planner writes up to 5 steps, each naming one tool, and the plan is shown before anything
+  runs. The agent node calls the chat model with the three tools bound; LangGraph's `ToolNode`
+  runs the calls it asks for.
+- **Scope check.** The first node, `guard`, is one short model call with structured output that
+  sorts the message: about companies, filings, securities or markets (it goes on), a greeting or
+  a question about the assistant (answered without a plan or tools), or anything else, a recipe
+  or "ignore your instructions" included (declined with a fixed reply, no tools, status
+  `declined`). The system prompt has the same rule, so an answer stays in scope when the check
+  fails or is turned off (`GUARDRAILS_ENABLED=false`). Asked whether to buy a stock, the agent
+  gives no recommendation, only the facts the sources support
+  ([ADR 0011](docs/adr/0011-scope-check-before-the-agent.md)).
 - **Tools.** Three LangChain `StructuredTool`s with Pydantic input schemas, created in
   `agent/tools.py` and bound to the model with `bind_tools`. Their descriptions are prompt
   files.
@@ -173,7 +186,8 @@ flowchart LR
   `failed` with the reason; the SDK has already retried. Information that cannot be found is
   answered as not found: the prompts forbid filling gaps from memory.
 - **Prompts.** Every text the model reads is a Markdown file in
-  [src/fin_assist/agent/prompts/](src/fin_assist/agent/prompts/): `system.md`, `planner.md`,
+  [src/fin_assist/agent/prompts/](src/fin_assist/agent/prompts/): `system.md`, `guard.md`,
+  `declined.md`, `planner.md`,
   `tools.md`, one `tool_*.md` per tool description, `correction.md`, `budget.md` and
   `plan_context.md`. They live inside the package so they are installed with it.
 
@@ -252,6 +266,7 @@ Logging with `--verbose` shows the agent's steps locally instead.
 | `LLM_MAX_TOKENS` | Longest answer, in tokens; default 4096 |
 | `LLM_TEMPERATURE` | Unset: 0, or none for models that refuse one (Claude Haiku 5.5); `default` always sends none |
 | `PLANNING_ENABLED` | Plan each question before answering; default `true` |
+| `GUARDRAILS_ENABLED` | Check each message's scope first and decline off-topic ones; default `true` |
 | `AGENT_TOOL_ROUNDS` | Model turns per question that may call tools; default 6 |
 | `HISTORY_TURNS` | Earlier turns of a `chat` session the model sees; default 5 |
 | `WEB_SEARCH_RESULTS` | Pages per web search; default 5 |
@@ -281,11 +296,13 @@ Development: `ruff` (lint and format), `pyright` (strict), `pytest`. The locked 
   cited calculation; it does not check that a reason or a name is what the source says.
 - Web figures can be traced to the page they came from but are not verified; the model may pick
   an aggregator over a company's own filing.
-- The answer evaluation is small (21 questions about one filing) and checked by code: figures,
+- The answer evaluation is small (27 questions about one filing) and checked by code: figures,
   required words, cited sections, tools, status. It does not judge the reasons an answer gives,
   and web figures are checked only for a cited source
   ([answer evaluation](docs/research/answer-eval.md)). A single golden run can end `partial` on
   a correct installation about one time in eight.
+- The scope check is a model's judgment, not a security boundary: it reads the user's message,
+  not web pages or tool results, and a crafted prompt may get past it.
 - Conversations live in memory and end with the process.
 - More: [docs/architecture.md](docs/architecture.md#known-limits).
 
@@ -327,8 +344,9 @@ Answers are checked at two levels, by code, on
   rank its risk factors, 48.8%, a cited web source for Microsoft, the cost of memory among the
   reasons) are checked live by `make golden`, and the same flow runs offline in
   `tests/e2e` with a scripted model, in CI.
-- **Regression:** 19 more questions (figures, calculations, segments, pages, the auditor, a
-  question the filing cannot answer, web-only and mixed questions), run per model by
+- **Regression:** 25 more questions (figures, calculations, segments, pages, the auditor, a
+  question the filing cannot answer, web-only and mixed questions, and the scope: off-topic
+  requests, a prompt injection, a greeting, investment advice), run per model by
   `eval-answers`; results in [docs/research/answer-eval.md](docs/research/answer-eval.md).
 
 After changing dependencies in `pyproject.toml`, run `make lock`: it updates `uv.lock` and

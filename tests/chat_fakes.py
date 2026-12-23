@@ -1,8 +1,8 @@
 """A scripted chat model for tests: no provider is called.
 
 The model answers each call with the next item of its script, so a test states exactly what
-the model "decides". The planner and the agent share one script, in the order the graph calls
-them.
+the model "decides". The scope check, the planner and the agent share one script, in the order
+the graph calls them.
 """
 
 import itertools
@@ -81,6 +81,11 @@ def says(text: str) -> AIMessage:
 def plan(*steps: tuple[str, str]) -> AIMessage:
     """The planner's reply: a call of the Plan schema, as function-calling output arrives."""
     return asks(call("Plan", steps=[{"tool": tool, "goal": goal} for tool, goal in steps]))
+
+
+def scope(kind: str) -> AIMessage:
+    """The scope check's reply: in_scope, conversation or out_of_scope."""
+    return asks(call("ScopeCheck", scope=kind))
 
 
 def client_error(code: str, status: int, message: str = "refused") -> Exception:

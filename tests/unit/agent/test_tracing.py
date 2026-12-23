@@ -72,7 +72,9 @@ def chat_session(tracer: Any) -> Session:
         ]
     )
     tools = build_tools(FakeFiling({LOOKUP: [INCOME_STATEMENT_HIT]}), FakeWeb(), Ledger())
-    graph = build_graph(model, tools, AgentSettings(planning=False), memory_checkpointer())
+    graph = build_graph(
+        model, tools, AgentSettings(planning=False, guard=False), memory_checkpointer()
+    )
     return Session(graph, tool_rounds=6, tracer=tracer)
 
 

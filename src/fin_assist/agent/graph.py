@@ -3,13 +3,17 @@
 # pyright: reportUnknownMemberType=false
 """The agent graph, built by hand as a `StateGraph`:
 
-    START -> plan -> agent <-> tools
-                     agent -> validate -> agent (once, to correct the answer)
-                     agent / validate -> finalize -> END
+    START -> guard -> plan -> agent <-> tools
+             guard -> agent (a greeting or a question about the assistant: no plan)
+             guard -> decline -> finalize (outside the assistant's scope: no tools, no answer call)
+                              agent -> validate -> agent (once, to correct the answer)
+                              agent / validate -> finalize -> END
 
-Without planning the graph starts at `agent`. Every routing decision is in a `route_*` function;
-the nodes only update the state. Provider errors are caught in the nodes that call the model and
-end the turn as `failed`; there is no retry here, the SDK has already retried.
+Without the guard the graph starts at `plan`, and without planning at `agent`. Every routing
+decision is in a `route_*` function; the nodes only update the state. Provider errors are caught
+in the nodes that call the model and end the turn as `failed`; there is no retry here, the SDK has
+already retried. The guard is the exception: when it fails, the question goes on, and the agent's
+own prompt keeps it to its scope.
 """
 
 import logging
@@ -49,6 +53,7 @@ from fin_assist.agent.state import (
     Issue,
     Plan,
     PlanStep,
+    ScopeCheck,
     Source,
 )
 from fin_assist.llm import PROVIDER_ERRORS, describe_provider_error
@@ -61,6 +66,7 @@ log = logging.getLogger(__name__)
 @dataclass(frozen=True)
 class AgentSettings:
     planning: bool = True
+    guard: bool = True  # a scope check before anything else: off-topic questions are declined
     tool_rounds: int = 6  # model turns that may ask for tools, per question
     history_turns: int = 5  # earlier turns the model sees
     today: date | None = None  # the date the prompts give the model; None means the real date
@@ -88,12 +94,40 @@ def build_graph(
     """The compiled graph. Planning is part of it or not, as `settings.planning` says."""
     agent_model = model.bind_tools(tools)
     planner = model.with_structured_output(Plan, method="function_calling")
+    scope_check = model.with_structured_output(ScopeCheck, method="function_calling")
     tools_text = load("tools")
     day = settings.today or date.today()
     today = f"{day:%B} {day.day}, {day.year}"
     system_prompt = load("system", tools=tools_text, today=today)
     planner_prompt = load("planner", tools=tools_text, max_steps=MAX_PLAN_STEPS, today=today)
+    guard_prompt = load("guard", today=today)
+    declined = load("declined")
     rounds = settings.tool_rounds
+
+    def guard(state: AgentState) -> dict[str, Any]:
+        messages = [
+            SystemMessage(guard_prompt),
+            *model_messages(state["messages"], settings.history_turns),
+        ]
+        try:
+            result = scope_check.invoke(messages)
+        except PROVIDER_ERRORS as error:
+            log.warning(
+                "scope check failed, the question goes on: %s", describe_provider_error(error)
+            )
+            return {}
+        except (ValidationError, OutputParserException, KeyError) as error:
+            first_line = str(error).splitlines()[0] if str(error) else repr(error)
+            log.warning("scope check failed, the question goes on: invalid reply: %s", first_line)
+            return {}
+        if not isinstance(result, ScopeCheck):
+            log.warning("scope check failed, the question goes on: no reply")
+            return {}
+        log.info("scope: %s", result.scope)
+        return {"scope": result.scope}
+
+    def decline(state: AgentState) -> dict[str, Any]:
+        return {"messages": [AIMessage(declined)]}
 
     def plan(state: AgentState) -> dict[str, Any]:
         messages = [
@@ -181,12 +215,22 @@ def build_graph(
     graph.add_node("tools", ToolNode(tools))
     graph.add_node("validate", validate)
     graph.add_node("finalize", finalize)
+    first: Literal["plan", "agent"] = "plan" if settings.planning else "agent"
     if settings.planning:
         graph.add_node("plan", plan)
-        graph.add_edge(START, "plan")
         graph.add_conditional_edges("plan", route_after_plan, ["agent", "finalize"])
+    if settings.guard:
+
+        def route_guard(state: AgentState) -> Literal["plan", "agent", "decline"]:
+            return route_after_guard(state, first)
+
+        graph.add_node("guard", guard)
+        graph.add_node("decline", decline)
+        graph.add_edge(START, "guard")
+        graph.add_conditional_edges("guard", route_guard, sorted({first, "agent", "decline"}))
+        graph.add_edge("decline", "finalize")
     else:
-        graph.add_edge(START, "agent")
+        graph.add_edge(START, first)
 
     def route_agent(state: AgentState) -> Literal["tools", "validate", "finalize"]:
         return route_after_agent(state, rounds)
@@ -196,6 +240,15 @@ def build_graph(
     graph.add_conditional_edges("validate", route_after_validate, ["agent", "finalize"])
     graph.add_edge("finalize", END)
     return graph.compile(checkpointer=checkpointer)
+
+
+def route_after_guard(
+    state: AgentState, first: Literal["plan", "agent"]
+) -> Literal["plan", "agent", "decline"]:
+    """Declined outside the scope; a greeting needs no plan; the rest goes on as without it."""
+    if state["scope"] == "out_of_scope":
+        return "decline"
+    return "agent" if state["scope"] == "conversation" else first
 
 
 def route_after_plan(state: AgentState) -> Literal["agent", "finalize"]:
@@ -224,6 +277,8 @@ def conclude(state: AgentState, rounds: int) -> dict[str, Any]:
         return {"status": "failed", "answer": None, "warnings": [state["error"]]}
     turn = split_turns(state["messages"])[-1]
     answer = final_answer(turn)
+    if state["scope"] == "out_of_scope":
+        return {"status": "declined", "answer": answer, "warnings": []}
     issues = [issue.message for issue in state["issues"]]
     last = turn[-1]
     if isinstance(last, AIMessage) and last.tool_calls:
