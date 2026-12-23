@@ -1,6 +1,7 @@
 # Example question 2: gross margin against Microsoft, and margin pressure
 
-Run on December 22, 2026, with Claude Sonnet 4.6 on Amazon Bedrock and Tavily web search.
+Run on December 23, 2026, with Claude Haiku 5.5 on the Anthropic API (`LLM_PROVIDER=anthropic`, the
+model's default) and Tavily web search.
 
 ```bash
 python src/main.py ask "How does Apple's gross margin compare to Microsoft's current gross margin, and what reasons does Apple cite in their 10-K for any margin pressure?"
@@ -8,118 +9,76 @@ python src/main.py ask "How does Apple's gross margin compare to Microsoft's cur
 
 ## What it shows
 
-- Filing and web: Apple's figures and reasons from Items 7, 8 and 1A, Microsoft's gross margin
-  from `web_search`, the gap computed with `calculate` from a web quote and a filing calculation
-  ([C3]: 67.9% - 48.79% = 19.11 points).
-- The first answer had segment margins without citations; the citation check sent it back once
-  and the model computed or cited each figure.
-- Flaws: the corrected answer opens with "Here is the corrected answer in full.", a sentence
-  about its own work that the prompts forbid but nothing removes. Microsoft's figure comes from
-  third-party sites, not Microsoft's own filing; the answer says so.
+- Filing and web: Apple's margin and reasons from Items 7 and 1A, Microsoft's gross margin from
+  `web_search`, the gap computed with `calculate` from a filing cell and a web quote
+  (`quote:S17/67.9%`): 19.1 points.
+- A tool error the model recovered from: it asked for a cell in column `c3` of the gross margin
+  percentage table, whose values sit in header-less columns; the error listed `g3`, and the next
+  call used it.
+- The citation check sent the first answer back once (an opening sentence with uncited figures);
+  the corrected answer cites each one.
+- The reasons are the 10-K's: memory and other component costs, tariffs, pricing and
+  competition, mix, with Apple's own words on "downward pressure". The answer says that the
+  Microsoft figure comes from third-party pages and that the fiscal years differ.
 
 ## Steps (stderr)
 
 ```text
 plan:
-  1. document_qa: Find Apple's revenue and cost of sales (or gross margin figures) from the fiscal 2026 10-K income statement.
-  2. web_search: Find Microsoft's current gross margin percentage.
-  3. document_qa: Find Apple's discussion of gross margin pressure and reasons cited in MD&A (Item 7) of the fiscal 2026 10-K.
-  4. calculate: Calculate Apple's gross margin percentage from its revenue and gross profit figures.
--> document_qa(query='revenue net sales cost of sales gross margin', items=['8'], kind='table')
--> document_qa(query='gross margin pressure factors reasons discussion', items=['7'], kind='text')
--> web_search(query='Microsoft gross margin percentage fiscal 2026 annual report')
--> document_qa(items=['7'], kind='table', query='gross margin percentage products services 2026 2025')
--> calculate(operation='percentage', inputs=['fact:f-88', 'fact:f-76'], description='Apple gross margin as a percentage of total net sales, fiscal 2026')
--> calculate(operation='percentage', inputs=['fact:f-89', 'fact:f-77'], description='Apple gross margin as a percentage of total net sales, fiscal 2025')
--> calculate(description='Difference between Microsoft FY2026 gross margin and Apple FY2026 gross margin (Microsoft minus Apple, in percentage points)', inputs=['quote:S20/67.9%', 'calc:C1'], operation='difference')
-citation check: 4 problem(s), sent back for correction
-  - '39.3%', '36.8%' has no citation in: "| Products | 39.3% | 36.8% |". Cite the source that states each figure, or compute it with calculate and cite the [C#].
-  - '76.2%', '75.4%' has no citation in: "| Services | 76.2% | 75.4% |". Cite the source that states each figure, or compute it with calculate and cite the [C#].
-  - '48.8%', '46.9%' has no citation in: "| **Total** | **48.8%** | **46.9%** |". Cite the source that states each figure, or compute it with calculate and cite the [C#].
-  - '$123.3 billion' is not stated in [S25], [S26] and is not the result of a cited calculation, in: "The high-margin Services segment ($123.3 billion in revenue, 76.2% gross margin) significantly lift...
--> calculate(description='Apple Services gross margin percentage, fiscal 2026', inputs=['cell:t00439/r2/c3', 'fact:f-73'], operation='percentage')
--> calculate(description='Apple Services gross margin percentage, fiscal 2025', inputs=['cell:t00439/r2/c9', 'fact:f-74'], operation='percentage')
--> calculate(description='Apple Products gross margin percentage, fiscal 2026', inputs=['cell:t00439/r1/c3', 'fact:f-70'], operation='percentage')
--> calculate(description='Apple Products gross margin percentage, fiscal 2025', inputs=['cell:t00439/r1/c9', 'fact:f-71'], operation='percentage')
--> document_qa(items=['7'], kind='table', query='Services net sales revenue 2026 2025')
+  1. document_qa: Retrieve Apple's fiscal 2026 gross margin figures (gross margin dollars, net sales, and gross margin percentage) from the MD&A and income statement tables.
+  2. document_qa: Find the reasons Apple cites in MD&A (Item 7) for changes or pressure on gross margin in fiscal 2026, such as tariffs, component costs, product mix, or pricing.
+  3. web_search: Find Microsoft's most recent reported gross margin (latest fiscal year or quarter, with gross margin dollars and revenue) from Microsoft's latest annual report or earnings release.
+  4. calculate: Compute the difference in percentage points between Apple's fiscal 2026 gross margin percentage and Microsoft's gross margin percentage, using the values retrieved in the earlier steps.
+-> document_qa(query='gross margin percentage fiscal 2026 products services net sales cost of sales', items=['7'])
+-> document_qa(query='gross margin decreased increased due to tariffs component costs product mix', items=['7'])
+-> web_search(query='Microsoft latest annual report fiscal 2026 gross margin revenue cost of revenue')
+-> calculate(operation='percentage', inputs=['cell:t00439/r3/c3', 'cell:t00422/r5/c3'], description='Apple total gross margin percentage, fiscal 2026 (gross margin / total net sales)')
+-> calculate(operation='difference', inputs=['cell:t00440/r2/c3', 'quote:S17/67.9%'], description='Apple FY2026 gross margin % (filing) minus Microsoft FY2026 gross margin % (web), in points')
+2026-12-23 12:03:53,619 WARNING fin_assist.agent.tools: tool error, sent back to the model: calculate: cell:t00440/r2/c3: row r2 (Total gross margin percentage) has no value in column c3; columns with values: g3, g9, g15
+-> calculate(operation='difference', inputs=['cell:t00440/r2/g3', 'quote:S17/67.9%'], description='Apple FY2026 gross margin % (filing, 48.8%) minus Microsoft FY2026 gross margin % (web, 67.9%), in points')
+citation check: 1 problem(s), sent back for correction
+  - '48.8%', '19.1 points', '67.9%' has no citation in: "Apple's fiscal 2026 gross margin was 48.8%, about 19.1 points below Microsoft's 67.9% for its fiscal 2026.". Cite the source that states each fi...
 citation check: passed
 ```
 
 ## Answer (stdout)
 
 ````markdown
-Here is the corrected answer in full.
+Apple's fiscal 2026 gross margin was 48.8% [S1], about 19.1 points below Microsoft's 67.9% for its fiscal 2026 [S17][C2]. The Microsoft figure comes from third-party web pages, not Microsoft's own filing, and I could not verify it against Microsoft's 10-K. Those pages agree on revenue of $331,839 million and gross margin of $225,465 million [S15][S16]. Microsoft's fiscal year ended June 30 [S18], so the two periods are not identical.
 
----
+Apple's gross margin was $233,602 million on net sales of $478,834 million [S3][S7][C1]. The gap mostly reflects Apple's hardware-heavy mix. Its products gross margin was 39.3%, while services was 76.2% [S1].
 
-## Gross Margin Comparison: Apple vs. Microsoft
+Apple's 10-K gives these reasons for margin pressure and volatility:
 
-### Apple (fiscal year ended September 26, 2026)
+- **Component costs:** The company cites supply constraints and rising costs for advanced semiconductors, memory and storage, and expects these to intensify for memory and storage [S12][S14]. For products, it says gross margin rose mainly from product mix and tariff refunds, partly offset by higher costs, including memory [S5].
+- **Tariffs:** Tariffs and other trade measures can materially affect pricing and gross margin. The company has applied for refunds of tariffs struck down by the Supreme Court and recognizes refunds as a reduction of products cost of sales [S11].
+- **Pricing and competition:** The filing lists product pricing pressure, pricing actions taken in response, and increased competition [S9]. It notes that price increases may not fully offset cost increases and may reduce demand [S12].
+- **Mix and other factors:** Shifts in product, service, geographic, currency or channel mix, new products with lower margins, foreign exchange and inflation are also listed [S9]. Services gross margin rose on a different service mix, partly offset by higher costs [S2].
 
-Apple's total gross margin was $233.6 billion on total net sales of $478.8 billion [S1], yielding an overall gross margin of **48.8%** [S26], up from 46.9% in fiscal 2025 [S26]. The 10-K breaks this down by segment [S25][S26]:
-
-| Segment | FY2026 Gross Margin % | FY2025 Gross Margin % |
-|---|---|---|
-| Products | 39.3% [S26] | 36.8% [S26] |
-| Services | 76.2% [S26] | 75.4% [S26] |
-| **Total** | **48.8%** [S26] | **46.9%** [S26] |
-
-The high-margin Services segment ($123.3 billion in revenue [S27], 76.2% gross margin [S26]) significantly lifts the blended rate above the hardware-only Products margin.
-
----
-
-### Microsoft (fiscal year ended June 30, 2026)
-
-According to third-party financial data sites drawing on Microsoft's SEC filings, Microsoft's gross margin for its fiscal year 2026 (ended June 30, 2026) was **67.9%** [S20][S23]. Note that Microsoft's fiscal year ends on June 30, roughly three months before Apple's.
-
----
-
-### The Gap
-
-Microsoft's gross margin exceeds Apple's by approximately **19.1 percentage points** [C3]. This reflects a fundamental difference in business mix: Microsoft derives the majority of its revenue from software and cloud services (Azure, Office 365, etc.), which carry structurally higher margins than Apple's hardware products. Apple's blended margin is pulled down by its Products segment (39.3% [S26]), even though its Services segment (76.2% [S26]) is broadly comparable to software-oriented businesses.
-
----
-
-## Margin Pressure Factors Apple Cites in Its 10-K
-
-Apple's 10-K acknowledges that gross margins are subject to **volatility and downward pressure** [S9] and identifies the following key factors:
-
-1. **Component cost inflation — especially memory and storage.** Apple is experiencing supply constraints and rising costs driven by industry-wide supply-demand imbalances for advanced semiconductors, memory, and storage, and expects these trends to intensify [S12]. Products gross margin in 2026 improved partly due to tariff refunds, but was partially offset by higher costs including memory [S11].
-
-2. **Tariffs and trade restrictions.** The imposition of new or increased tariffs, their magnitude and duration, and retaliatory actions are cited as a direct margin risk [S17].
-
-3. **Foreign exchange rate fluctuations.** Weakening foreign currencies reduce the U.S. dollar value of international sales and earnings; strengthening currencies can increase the cost of components sourced abroad [S18]. Apple hedges portions of this exposure but acknowledges hedges may not fully offset adverse effects [S19].
-
-4. **Product and service mix shifts.** Gross margins vary significantly across products, services, geographies, and distribution channels. Shifts in mix — including regulatory-driven changes to product and service offerings — can move the blended margin materially [S17].
-
-5. **Increased competition and pricing pressure.** Competitive dynamics can force pricing actions that compress margins, and compressed product life cycles add further pressure [S17].
-
-6. **Investments in new strategies, including AI.** Investments in artificial intelligence technologies and other new business strategies are cited as a factor that can weigh on margins [S17].
-
-7. **Changes to licensing arrangements.** Services revenue includes significant third-party licensing income; adverse regulatory developments or changes in commercial relationships could reduce this high-margin revenue stream [S17].
-
-8. **Macroeconomic conditions broadly.** Inflation, interest rates, and other macro pressures have directly and indirectly impacted costs and gross margin [S12].
-
-The filing notes that Apple believes gross margins will generally remain **subject to volatility and downward pressure** over time [S9].
+Apple states that it believes gross margins "will be subject to volatility and downward pressure" [S2].
 
 Sources
-  [S1] Apple 10-K FY2026: Part II > Item 8. Financial Statements and Supplementary Data > CONSOLIDATED STATEMENTS OF OPERATIONS, p. 32; reached through "Part II, Item 8", "Part II, Item 8"
-  [S26] Apple 10-K FY2026: Part II > Item 7. Management’s Discussion and Analysis of Financial Condition and Results of Operations > Product, Service and Software Announcements > Gross Margin, p. 27
-  [S25] Apple 10-K FY2026: Part II > Item 7. Management’s Discussion and Analysis of Financial Condition and Results of Operations > Product, Service and Software Announcements > Gross Margin, p. 27
-  [S27] Apple 10-K FY2026: Part II > Item 7. Management’s Discussion and Analysis of Financial Condition and Results of Operations > Product, Service and Software Announcements > Products and Services Performance, p. 26
-  [S20] web: Microsoft (MSFT) gross margin: annual and quarterly history · AapWire, https://aapwire.com/stocks/MSFT/gross-margin
-  [S23] web: Microsoft Gross Margin (MSFT): 67.9% Latest FY | MLQ.ai, https://mlq.ai/companies/microsoft/gross-profit-margin
-  [S9] Apple 10-K FY2026: Part II > Item 7. Management’s Discussion and Analysis of Financial Condition and Results of Operations > Product, Service and Software Announcements > Services Gross Margin, p. 27
+  [S1] Apple 10-K FY2026: Part II > Item 7. Management’s Discussion and Analysis of Financial Condition and Results of Operations > Product, Service and Software Announcements > Gross Margin, p. 27
+  [S17] web: Microsoft FY2026 Earnings: The $133B Profit Machine Now Spends $116B a Year on AI Infrastructure, https://beancount.io/blog/2026/07/29/microsoft-fy2026-earnings-analysis
+  [S15] web: Microsoft Profit and Loss FY2026: Income & Margins, https://pathw.com/microsoft-profit-and-loss
+  [S16] web: Reading an Income Statement: Format, Lines & EPS | MLQ.ai, https://mlq.ai/academy/financial-statements/reading-an-income-statement
+  [S18] web: MSFT Stock Today, Aug 24 2026: 32% EPS Growth Is Really 22%, https://easternherald.com/2026/08/25/msft-stock-price-today-august-24-2026
+  [S3] Apple 10-K FY2026: Part II > Item 7. Management’s Discussion and Analysis of Financial Condition and Results of Operations > Product, Service and Software Announcements > Gross Margin, p. 27
+  [S7] Apple 10-K FY2026: Part II > Item 7. Management’s Discussion and Analysis of Financial Condition and Results of Operations > Product, Service and Software Announcements > Products and Services Performance, p. 26
   [S12] Apple 10-K FY2026: Part II > Item 7. Management’s Discussion and Analysis of Financial Condition and Results of Operations > Product, Service and Software Announcements > Macroeconomic Conditions, p. 24
-  [S11] Apple 10-K FY2026: Part II > Item 7. Management’s Discussion and Analysis of Financial Condition and Results of Operations > Product, Service and Software Announcements > Products Gross Margin, p. 27
-  [S17] Apple 10-K FY2026: Part I > Item 1A. Risk Factors > Financial Risks > The Company’s net sales, gross margins and results of operations are subject to volatility and downward pressure due to a variety of factors., p. 18 (risk factor 26); reached through "Part I, Item 1A"
-  [S18] Apple 10-K FY2026: Part I > Item 1A. Risk Factors > Financial Risks > The Company’s financial performance is subject to risks associated with changes in the value of the U.S. dollar relative to local currencies., p. 18 (risk factor 27); reached through "Part I, Item 1A"
-  [S19] Apple 10-K FY2026: Part II > Item 8. Financial Statements and Supplementary Data > Note 4 – Financial Instruments > Foreign Exchange Rate Risk, p. 41; reached through "Part II, Item 8", "Part II, Item 8"
+  [S14] Apple 10-K FY2026: Part I > Item 1A. Risk Factors > Business Risks > Future operating results depend upon the Company’s ability to obtain components, compute capacity and storage resources in sufficient quantities and on commercially reasonable terms., p. 9 (risk factor 7); reached through "Part I, Item 1A"
+  [S5] Apple 10-K FY2026: Part II > Item 7. Management’s Discussion and Analysis of Financial Condition and Results of Operations > Product, Service and Software Announcements > Products Gross Margin, p. 27
+  [S11] Apple 10-K FY2026: Part II > Item 7. Management’s Discussion and Analysis of Financial Condition and Results of Operations > Product, Service and Software Announcements > Tariffs and Other Measures, p. 25
+  [S9] Apple 10-K FY2026: Part I > Item 1A. Risk Factors > Financial Risks > The Company’s net sales, gross margins and results of operations are subject to volatility and downward pressure due to a variety of factors., p. 18 (risk factor 26); reached through "Part I, Item 1A"
+  [S2] Apple 10-K FY2026: Part II > Item 7. Management’s Discussion and Analysis of Financial Condition and Results of Operations > Product, Service and Software Announcements > Services Gross Margin, p. 27
 
 Calculations
-  [C3] Difference between Microsoft FY2026 gross margin and Apple FY2026 gross margin (Microsoft minus Apple, in percentage points) = 19.11 percentage points (a - b)
-       a = Microsoft (MSFT) gross margin: annual and quarterly history · AapWire (web, unverified): 67.9% (quote:S20/67.9%, [S20])
-       b = Apple gross margin as a percentage of total net sales, fiscal 2026: 48.79% (calc:C1, [C1])
+  [C2] Apple FY2026 gross margin % (filing, 48.8%) minus Microsoft FY2026 gross margin % (web, 67.9%), in points = -19.10 percentage points (a - b)
+       a = Total gross margin percentage | : 48.8 % (cell:t00440/r2/g3, [S1], p. 27)
+       b = Microsoft FY2026 Earnings: The $133B Profit Machine Now Spends $116B a Year on AI Infrastructure (web, unverified): 67.9% (quote:S17/67.9%, [S17])
+  [C1] Apple total gross margin percentage, fiscal 2026 (gross margin / total net sales) = 48.79% (a / b * 100)
+       a = Total gross margin | 2026: $ 233,602 (cell:t00439/r3/c3, [S3], p. 27)
+       b = Total net sales | 2026: $ 478,834 (cell:t00422/r5/c3, [S7], p. 26)
 
 Status: answered (the answer passed the citation check)
 ````
