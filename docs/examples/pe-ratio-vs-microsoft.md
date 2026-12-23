@@ -1,6 +1,7 @@
 # P/E ratio against Microsoft (filing, web and calculation)
 
-Run on December 22, 2026, with Claude Sonnet 4.6 on Amazon Bedrock and Tavily web search.
+Run on December 23, 2026, with Claude Haiku 5.5 on the Anthropic API (`LLM_PROVIDER=anthropic`, the
+model's default) and Tavily web search.
 
 ```bash
 python src/main.py ask "How does Apple's P/E ratio compare to Microsoft's?"
@@ -8,76 +9,60 @@ python src/main.py ask "How does Apple's P/E ratio compare to Microsoft's?"
 
 ## What it shows
 
-- Apple's diluted earnings per share from the filing (p. 39, XBRL fact), the share price from the
-  web, the P/E computed with `calculate` ([C1]: $337.76 / $8.98 = 37.61), and Apple's premium
-  over Microsoft's quoted P/E ([C2]).
-- Status `partial`: the heading "Apple's P/E: ~37.6x" has a figure without a citation, and the
-  one correction did not fix it. The answer is shown with that warning.
-- The citation check does not catch a claim without a figure: "Both companies' fiscal years end
-  in late September" is wrong (Microsoft's ends on June 30). This is the documented limit of the
-  check ([architecture](../architecture.md#known-limits)).
+- All three tools: Apple's diluted EPS from the filing (XBRL fact `f-118`, $8.98), prices and
+  Microsoft's EPS from the web, and `calculate` for each P/E: a price in USD over EPS in USD
+  per share gives a plain ratio.
+- Every web figure enters `calculate` as a quote (`quote:S14/$327.68`), accepted only because the
+  page text states it.
+- The answer says that the web figures are third-party and unverified, and that the two
+  companies' fiscal years differ. On Claude Sonnet 4.6 the same question ended `partial`.
 
 ## Steps (stderr)
 
 ```text
 plan:
-  1. document_qa: Find Apple's diluted earnings per share for fiscal 2026 from the financial statements.
-  2. web_search: Find Apple's current share price and Microsoft's current P/E ratio.
-  3. calculate: Calculate Apple's P/E ratio using its current share price and diluted EPS.
--> document_qa(query='diluted earnings per share', items=['8'], kind='table')
--> web_search(query='Apple AAPL current share price December 2026')
--> web_search(query='Microsoft MSFT current P/E ratio December 2026')
--> calculate(operation='ratio', inputs=['quote:S9/$337.76', 'fact:f-423'], description='Apple P/E ratio: share price $337.76 (Dec 18, 2026) divided by diluted EPS $8.98 (fiscal 2026)')
-citation check: 3 problem(s), sent back for correction
-  - '37.6' has no citation in: "**Apple's P/E: ~37.6×**". Cite the source that states each figure, or compute it with calculate and cite the [C#].
-  - '$440' is not stated in [S15], [S17] and is not the result of a cited calculation, in: "| Microsoft (MSFT) | ~$422–$440 (Dec 2026) | ~$19.15–$19.20 (TTM) | ~22–23× [S15][S17] |". Cite the source th...
-  - '70%' has no citation in: "Apple trades at a meaningfully higher earnings multiple than Microsoft — roughly **60–70% higher** on a P/E basis.". Cite the source that states each figure, or compute i...
--> calculate(description='Apple P/E premium over Microsoft: percent change from Microsoft P/E 22.88 to Apple P/E 37.61', inputs=['calc:C1', 'quote:S15/22.88'], operation='percent_change')
-citation check: 1 problem(s), no more corrections
-  - '37.6' has no citation in: "**Apple's P/E: ~37.6×**". Cite the source that states each figure, or compute it with calculate and cite the [C#].
+  1. document_qa: Retrieve Apple's diluted earnings per share for fiscal 2026 from the income statement (Item 8).
+  2. web_search: Find Apple's current share price as of December 2026 and Apple's trailing P/E ratio.
+  3. web_search: Find Microsoft's current share price and diluted earnings per share (trailing twelve months) to compute its P/E ratio as of December 2026.
+  4. calculate: Compute Apple's P/E ratio as share price divided by fiscal 2026 diluted EPS.
+  5. calculate: Compute Microsoft's P/E ratio as share price divided by its diluted EPS, then compare with Apple's P/E.
+-> document_qa(query='diluted earnings per share fiscal 2026 consolidated statements of operations', items=['8'])
+-> web_search(query='Apple AAPL stock price December 2026 P/E ratio')
+-> web_search(query='Microsoft MSFT stock price December 2026 P/E ratio trailing diluted EPS')
+-> calculate(operation='ratio', inputs=['quote:S14/$327.68', 'fact:f-118'], description='Apple P/E on Dec 15, 2026: closing price divided by fiscal 2026 diluted EPS')
+-> calculate(operation='ratio', inputs=['quote:S14/$422.28', 'quote:S14/$19.15'], description='Microsoft P/E on Dec 15, 2026: closing price divided by trailing diluted EPS')
+-> calculate(operation='difference', inputs=['quote:S14/36.5', 'quote:S14/22.1'], description="Gap between Apple's and Microsoft's trailing P/E as published by YX Insights")
+citation check: passed
 ```
 
 ## Answer (stdout)
 
 ````markdown
-## Apple vs. Microsoft P/E Ratio
+Apple trades at a higher trailing P/E than Microsoft: about 36.5x versus 22.1x on December 15, 2026, a gap of roughly 14 points [C1][C2][C3]. Both figures come from a single third-party web page, not from the filings or a primary market source.
 
-**Apple's P/E: ~37.6×**
-Apple's fiscal 2026 diluted EPS was $8.98 [S1], and its share price closed at $337.76 on December 18, 2026 [S9], giving a trailing P/E ratio of approximately **37.6×** [C1].
+- **Apple:** Fiscal 2026 diluted EPS was $8.98 [S1]. Dividing the $327.68 close on December 15, 2026 [S14] by that EPS gives 36.5x [C1].
+- **Microsoft:** Trailing diluted EPS was $19.15 and the close was $422.28 on the same date [S14], giving 22.1x [C2]. Microsoft's fiscal year ends June 30, so this trailing figure runs through the September 2026 quarter, not its fiscal year-end. Apple's fiscal year ends in late September, so the two periods are close but not identical.
 
-**Microsoft's P/E: ~22–23×**
-According to multiple third-party sources, Microsoft's trailing P/E ratio in mid-to-late December 2026 ranged from approximately 22.05× [S17] to 23.50× [S16], with one source citing 22.88× as of December 17, 2026 [S15]. These figures are based on Microsoft's TTM diluted EPS of roughly $19.15–$19.20 for the twelve months ended September 2026 [S15][S17].
-
-**Summary**
-
-| Company | Share Price | Diluted EPS | P/E Ratio |
-|---|---|---|---|
-| Apple (AAPL) | $337.76 (Dec 18, 2026) [S9] | $8.98 (FY2026) [S1] | ~37.6× [C1] |
-| Microsoft (MSFT) | ~$422–$439 (Dec 2026) [S17][S15] | ~$19.15–$19.20 (TTM) [S17][S15] | ~22–23× [S17][S15] |
-
-Apple trades at a meaningfully higher earnings multiple than Microsoft — roughly **64% higher** on a P/E basis, comparing Apple's ~37.6× [C1] to Microsoft's ~22.88× [S15] [C2].
-
-A few caveats:
-- Apple's diluted EPS comes directly from its 10-K filing [S1]; Microsoft's EPS and P/E figures are from third-party web sources, which are unverified.
-- Both companies' fiscal years end in late September, so the earnings bases are roughly comparable on a timing basis.
-- Share prices fluctuate daily; these figures reflect mid-December 2026 closes.
+Other web sources show similar levels, though the exact figures vary by date and by source. Apple's P/E appears between about 36 and 39 in early to mid-December [S10][S12][S9]. Microsoft's appears around 22.9 on December 17 [S16]. The gap stays in the low-to-mid teens of points in each case. These are unverified third-party figures, so treat them as approximate.
 
 Sources
-  [S1] Apple 10-K FY2026: Part II > Item 8. Financial Statements and Supplementary Data > Note 3 – Earnings Per Share, p. 39
-  [S9] web: Apple Share Price Today & Results (Updated December 2026), https://www.sectoralpha.in/us/stocks/aapl
-  [S17] web: MICROSOFT PE Ratio: 22.05 — 32% Below Median | GuruFocus, https://www.gurufocus.com/term/pe-ratio/MSFT
-  [S16] web: Microsoft (MSFT) P/E Ratio: Current & Historical Analysis, https://public.com/stocks/msft/pe-ratio
-  [S15] web: Microsoft (MSFT) P/E Ratio: Current, History & Chart, https://fullratio.com/stocks/nasdaq-msft/pe-ratio
+  [S1] Apple 10-K FY2026: Part II > Item 8. Financial Statements and Supplementary Data > CONSOLIDATED STATEMENTS OF OPERATIONS, p. 32
+  [S14] web: Trailing P/E Ratio: Five Large US Companies From Filings, https://www.yxinsights.com/p/trailing-pe-ratio
+  [S10] web: Apple (AAPL) P/E Ratio: Current & Historical Analysis, https://public.com/stocks/aapl/pe-ratio
+  [S12] web: AAPL P/E ratio: 36.4× (Dec 15, 2026) & 10-Year History — stockrow, https://stockrow.com/AAPL/metrics/pe-ratio
+  [S9] web: Apple (AAPL) P/E Ratio: Current & Historical Analysis, https://public.com/stocks/aapl/pe-ratio?wpsrc=Organic+Search&wpsn=www.google.com
+  [S16] web: Microsoft (MSFT) PE Ratio (Diluted EPS) - Current & Historical Data (Dec 2026), https://www.financecharts.com/stocks/MSFT/value/pe-ratio-diluted
 
 Calculations
-  [C1] Apple P/E ratio: share price $337.76 (Dec 18, 2026) divided by diluted EPS $8.98 (fiscal 2026) = 37.6125 (a / b)
-       a = Apple Share Price Today & Results (Updated December 2026) (web, unverified): $337.76 (quote:S9/$337.76, [S9])
-       b = Diluted earnings per share | 2026 (us-gaap:EarningsPerShareDiluted): $ 8.98 (fact:f-423, [S1], p. 39)
-  [C2] Apple P/E premium over Microsoft: percent change from Microsoft P/E 22.88 to Apple P/E 37.61 = +64.39% ((a - b) / b * 100)
-       a = Apple P/E ratio: share price $337.76 (Dec 18, 2026) divided by diluted EPS $8.98 (fiscal 2026): 37.6125 (calc:C1, [C1])
-       b = Microsoft (MSFT) P/E Ratio: Current, History & Chart (web, unverified): 22.88 (quote:S15/22.88, [S15])
+  [C1] Apple P/E on Dec 15, 2026: closing price divided by fiscal 2026 diluted EPS = 36.4900 (a / b)
+       a = Trailing P/E Ratio: Five Large US Companies From Filings (web, unverified): $327.68 (quote:S14/$327.68, [S14])
+       b = Diluted | Years Ended / September 26, 2026 (us-gaap:EarningsPerShareDiluted): $ 8.98 (fact:f-118, [S1], p. 32)
+  [C2] Microsoft P/E on Dec 15, 2026: closing price divided by trailing diluted EPS = 22.0512 (a / b)
+       a = Trailing P/E Ratio: Five Large US Companies From Filings (web, unverified): $422.28 (quote:S14/$422.28, [S14])
+       b = Trailing P/E Ratio: Five Large US Companies From Filings (web, unverified): $19.15 (quote:S14/$19.15, [S14])
+  [C3] Gap between Apple's and Microsoft's trailing P/E as published by YX Insights = 14.4 (a - b)
+       a = Trailing P/E Ratio: Five Large US Companies From Filings (web, unverified): 36.5 (quote:S14/36.5, [S14])
+       b = Trailing P/E Ratio: Five Large US Companies From Filings (web, unverified): 22.1 (quote:S14/22.1, [S14])
 
-Status: partial (the answer has problems the citation check could not get fixed; read it with care)
-Warnings:
-  - '37.6' has no citation in: "**Apple's P/E: ~37.6×**". Cite the source that states each figure, or compute it with calculate and cite the [C#].
+Status: answered (the answer passed the citation check)
 ````
