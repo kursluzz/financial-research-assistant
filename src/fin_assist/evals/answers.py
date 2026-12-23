@@ -18,7 +18,6 @@ and the Markdown report is built from those files.
 import json
 import logging
 import re
-import threading
 import time
 import tomllib
 import uuid
@@ -27,9 +26,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Literal, cast
 
-from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage
-from langchain_core.outputs import ChatGeneration, LLMResult
 
 from fin_assist.agent.session import Session, TurnResult
 
@@ -123,27 +120,6 @@ class Run:
         return all(self.checks.values())
 
 
-class UsageCounter(BaseCallbackHandler):
-    """Adds up the token usage of every model call in a turn, the planner's included."""
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self.input_tokens = 0
-        self.output_tokens = 0
-
-    def on_llm_end(self, response: LLMResult, **kwargs: Any) -> None:
-        for generations in response.generations:
-            for generation in generations:
-                if not isinstance(generation, ChatGeneration):
-                    continue
-                message = generation.message
-                usage = message.usage_metadata if isinstance(message, AIMessage) else None
-                if usage:
-                    with self._lock:
-                        self.input_tokens += usage["input_tokens"]
-                        self.output_tokens += usage["output_tokens"]
-
-
 def load_questions(path: Path) -> list[AnswerQuestion]:
     data = tomllib.loads(path.read_text(encoding="utf-8"))
     questions = [
@@ -198,7 +174,6 @@ def check(
 
 def ask(session: Session, question: AnswerQuestion, candidate: Candidate) -> Run:
     """Answer one question in a fresh conversation and check the answer."""
-    usage = UsageCounter()
     tool_calls: list[str] = []
     corrections = 0
 
@@ -216,7 +191,7 @@ def ask(session: Session, question: AnswerQuestion, candidate: Candidate) -> Run
 
     start = time.monotonic()
     try:
-        result = session.ask(question.question, on_update, callbacks=[usage])
+        result = session.ask(question.question, on_update)
     except Exception as error:  # one model's failure must not end the run
         log.warning("%s raised an error", question.id, exc_info=True)
         result = TurnResult(status="failed", answer=None, warnings=(f"error: {error!r}",))
@@ -226,9 +201,9 @@ def ask(session: Session, question: AnswerQuestion, candidate: Candidate) -> Run
         status=result.status,
         answer=result.answer,
         checks=check(question, result, tool_calls),
-        input_tokens=usage.input_tokens,
-        output_tokens=usage.output_tokens,
-        cost=candidate.cost(usage.input_tokens, usage.output_tokens),
+        input_tokens=result.usage.input_tokens,
+        output_tokens=result.usage.output_tokens,
+        cost=candidate.cost(result.usage.input_tokens, result.usage.output_tokens),
         seconds=round(seconds, 1),
         tool_calls=tool_calls,
         corrections=corrections,

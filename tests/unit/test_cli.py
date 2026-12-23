@@ -1,5 +1,6 @@
 """The agent commands of the CLI, with the session replaced by a stand-in."""
 
+import io
 import logging
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager
@@ -226,3 +227,31 @@ def test_eval_answers_runs_only_the_examples_and_can_require_every_check_to_pass
     assert cli.main([*args, "--require-pass"]) == 1
     report = (tmp_path / "results" / "report.md").read_text()
     assert "; 1 questions." in report  # those with runs, not the whole file
+
+
+def _record(level: int) -> logging.LogRecord:
+    return logging.LogRecord("fin_assist.x", level, __file__, 1, "something happened", None, None)
+
+
+def test_log_lines_are_coloured_by_level_on_a_terminal() -> None:
+    formatter = cli.LogFormatter(colour=True)
+    assert formatter.format(_record(logging.INFO)).startswith("\033[2m")  # dim
+    assert formatter.format(_record(logging.WARNING)).startswith("\033[33m")  # yellow
+    assert formatter.format(_record(logging.ERROR)).startswith("\033[31m")  # red
+    assert formatter.format(_record(logging.INFO)).endswith("\033[0m")
+    plain = cli.LogFormatter(colour=False).format(_record(logging.WARNING))
+    assert "\033[" not in plain and plain.endswith("WARNING fin_assist.x: something happened")
+
+
+def test_colour_only_on_a_terminal_and_never_with_no_color(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class Terminal(io.StringIO):
+        def isatty(self) -> bool:
+            return True
+
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    assert cli.use_colour(Terminal()) is True
+    assert cli.use_colour(io.StringIO()) is False  # a file or a pipe
+    monkeypatch.setenv("NO_COLOR", "1")
+    assert cli.use_colour(Terminal()) is False

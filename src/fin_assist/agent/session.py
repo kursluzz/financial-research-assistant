@@ -7,6 +7,8 @@ The CLI keeps one `Session` for its whole run. The graph's checkpointer (in memo
 thread, so each question sees the earlier turns; nothing is kept after the process ends.
 """
 
+import logging
+import time
 import uuid
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -19,6 +21,9 @@ from fin_assist.agent.citations import cited_ids
 from fin_assist.agent.graph import Graph
 from fin_assist.agent.state import Calculation, Plan, Source, Status, new_turn
 from fin_assist.agent.tracing import NoTracer, Tracer
+from fin_assist.agent.usage import ModelCalls, Usage
+
+log = logging.getLogger(__name__)
 
 # Called with each node's name and its state update while a turn runs (for progress output).
 OnUpdate = Callable[[str, Any], None]
@@ -33,6 +38,7 @@ class TurnResult:
     sources: Mapping[str, Source] = field(default_factory=dict[str, Source])
     calculations: Mapping[str, Calculation] = field(default_factory=dict[str, Calculation])
     trace_url: str | None = None  # the question's trace in Langfuse, when tracing is on
+    usage: Usage = field(default_factory=Usage)  # the turn's model calls and tokens
 
     def cited_sources(self) -> list[Source]:
         """The sources the answer cites, in order of first citation."""
@@ -74,11 +80,13 @@ class Session:
     ) -> TurnResult:
         """Run one turn and return how it ended.
 
-        `callbacks` are LangChain callback handlers for this turn, next to the tracer's; the
-        answer evaluation counts tokens with one.
+        `callbacks` are LangChain callback handlers for this turn, next to the tracer's and the
+        one that logs each model call and adds up the turn's tokens.
         """
+        calls = ModelCalls()
+        start = time.monotonic()
         with self.tracer.turn(question, self.thread_id) as trace:
-            handlers = [*trace.callbacks, *callbacks]
+            handlers = [*trace.callbacks, calls, *callbacks]
             config: RunnableConfig = {**self.config, "callbacks": handlers}
             for chunk in self.graph.stream(new_turn(question), config, stream_mode="updates"):
                 if on_update is not None:
@@ -93,6 +101,13 @@ class Session:
                 sources=values["sources"],
                 calculations=values["calculations"],
                 trace_url=trace.url,
+                usage=Usage(
+                    calls.calls,
+                    calls.input_tokens,
+                    calls.output_tokens,
+                    round(time.monotonic() - start, 1),
+                ),
             )
+            log.info("usage: %s", result.usage.describe())
             trace.finish(result.status, result.answer, result.warnings)
         return result

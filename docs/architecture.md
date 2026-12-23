@@ -227,9 +227,22 @@ are not valid in a new one; the agent searches again.
 
 Python's `logging` writes to stderr. By default only warnings and errors show: a tool error
 sent back to the model, a provider error, a Langfuse failure. `--verbose` adds the
-application's own steps: each tool call with what it returned (ids, pages, URLs), each
-calculation with its result, the citation check and the final status. Library loggers stay at
-warning level.
+application's own steps: each model call (its graph node, the model, input and output tokens,
+time, and what it decided: the scope, the plan's length, the tools asked for, or an answer),
+each tool call with what it returned (ids, pages, URLs), each calculation with its result, the
+citation check, the final status, and the turn's usage (model calls, tokens, time). The prompts
+themselves are not logged; Langfuse keeps them. The handler that logs model calls
+(`agent/usage.py`) is a LangChain callback, so it works the same with every provider, and the
+answer evaluation takes its token counts from it. On a terminal, info lines are dim, warnings
+yellow and errors red; `NO_COLOR` turns colour off. Library loggers stay at warning level.
+
+```
+INFO fin_assist.agent.usage: llm: guard claude-haiku-5-5 1,008 in / 36 out 0.8 s -> in_scope
+INFO fin_assist.agent.usage: llm: plan claude-haiku-5-5 1,347 in / 164 out 1.1 s -> 2 steps
+INFO fin_assist.agent.usage: llm: agent claude-haiku-5-5 3,484 in / 113 out 1.1 s -> document_qa
+...
+INFO fin_assist.agent.session: usage: 6 model calls, 31,729 input / 695 output tokens, 6.3 s
+```
 
 With `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` set, each question is one trace in
 Langfuse:

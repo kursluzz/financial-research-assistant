@@ -4,14 +4,13 @@ from pathlib import Path
 
 import pytest
 from langchain_core.messages import AIMessage
-from langchain_core.outputs import ChatGeneration, LLMResult
 
 from fin_assist.agent.graph import AgentSettings, build_graph, memory_checkpointer
 from fin_assist.agent.session import Session, TurnResult
 from fin_assist.agent.state import Source
 from fin_assist.agent.tools import Ledger, build_tools
 from fin_assist.evals import answers
-from fin_assist.evals.answers import AnswerQuestion, Candidate, Run, Summary, UsageCounter
+from fin_assist.evals.answers import AnswerQuestion, Candidate, Run, Summary
 
 from ...agent_fakes import INCOME_STATEMENT_HIT, FakeFiling, FakeWeb
 from ...chat_fakes import ScriptedChatModel, asks, call, says
@@ -101,22 +100,6 @@ def test_cost_is_tokens_at_the_list_price() -> None:
     assert CHEAP.cost(1_000_000, 100_000) == pytest.approx(0.5 + 0.2)
 
 
-def test_the_usage_counter_adds_every_model_call() -> None:
-    counter = UsageCounter()
-    for tokens in ((1000, 50), (2000, 70)):
-        message = AIMessage(
-            "x",
-            usage_metadata={
-                "input_tokens": tokens[0],
-                "output_tokens": tokens[1],
-                "total_tokens": sum(tokens),
-            },
-        )
-        counter.on_llm_end(LLMResult(generations=[[ChatGeneration(message=message)]]))
-    counter.on_llm_end(LLMResult(generations=[[ChatGeneration(message=AIMessage("no usage"))]]))
-    assert (counter.input_tokens, counter.output_tokens) == (3000, 120)
-
-
 def test_ask_runs_the_agent_and_records_its_tool_calls() -> None:
     run = answers.ask(
         session(asks(call("document_qa", query=LOOKUP)), says("R&D was $45,765 million [S1].")),
@@ -129,6 +112,20 @@ def test_ask_runs_the_agent_and_records_its_tool_calls() -> None:
         ["document_qa"],
         0,
     )
+
+
+def test_ask_takes_the_tokens_of_every_model_call_in_the_turn() -> None:
+    def used(message: AIMessage, tokens_in: int, tokens_out: int) -> AIMessage:
+        usage = {"input_tokens": tokens_in, "output_tokens": tokens_out, "total_tokens": 0}
+        return message.model_copy(update={"usage_metadata": usage})
+
+    script = (
+        used(asks(call("document_qa", query=LOOKUP)), 1000, 50),
+        used(says("R&D was $45,765 million [S1]."), 2000, 70),
+    )
+    run = answers.ask(session(*script), RND, CHEAP)
+    assert (run.input_tokens, run.output_tokens) == (3000, 120)
+    assert run.cost == pytest.approx(CHEAP.cost(3000, 120))
 
 
 def test_a_failure_inside_the_run_is_recorded_not_raised() -> None:
