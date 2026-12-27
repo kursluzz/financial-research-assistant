@@ -46,23 +46,42 @@ or ChatAnthropic            calculation (agent/calculate.py) -> Decimal
 
 ```mermaid
 flowchart TD
-    START((START)) --> guard
-    guard -->|in scope| plan
-    guard -.->|greeting, or planning off| agent
-    guard -->|out of scope| decline
-    decline --> finalize
-    plan -->|plan| agent
-    plan -->|error| finalize
-    agent -->|tool calls, within budget| tools
-    tools --> agent
-    agent -->|answer| validate
-    agent -->|error, or tool calls after the budget| finalize
-    validate -->|issues, first time| agent
-    validate -->|passed, or issues after the correction| finalize
-    finalize --> END((END))
+    START((Question)) --> GUARD["Scope guard"]
+    GUARD -->|"Out of scope"| DECLINE["Declined reply"]
+    GUARD -->|"Greeting / conversation"| AGENT["Agent · chat model"]
+    GUARD -->|"In scope"| PLAN["Planner"]
+    PLAN -->|"Plan ready · up to 5 steps"| AGENT
+    PLAN -->|"Planning error"| FINALIZE["Finalize"]
+    AGENT -->|"Tool calls · within budget"| TOOLS["ToolNode"]
+    TOOLS --> AGENT
+    AGENT -->|"Answer"| VALIDATE["Citation check"]
+    VALIDATE -->|"Issues · first check"| CORRECTION["Correction feedback"]
+    CORRECTION --> AGENT
+    VALIDATE -->|"Passed"| FINALIZE
+    VALIDATE -->|"Issues remain after correction"| FINALIZE
+    AGENT -->|"Provider error"| FINALIZE
+    AGENT -->|"Tool call after budget · no answer"| FINALIZE
+    DECLINE --> FINALIZE
+    FINALIZE --> OUTPUT["CLI output · status + answer / reason"]
 ```
 
+The scope guard and planner are optional graph nodes selected when the graph is built, not
+switched on and off per question. If guardrails are disabled, the graph starts at the planner
+(or the agent when planning is also disabled). If planning is disabled, an in-scope question
+goes straight from the guard to the agent. A greeting or a question about the assistant bypasses
+the planner. When the guard's model call fails or returns invalid output, the guard logs a
+warning and routes the question as in scope.
+
+The finalizer assigns the status: `answered` after a passing citation check, `partial` when
+issues remain after correction (or the budget runs out during correction), `exhausted` when
+the model asks for another tool after the budget before producing an answer, `failed` on
+provider or planner failure, and `declined` for an out-of-scope question.
+
 Planning and the scope check are chosen when the graph is built (`PLANNING_ENABLED`,
+`--plan` / `--no-plan`, `GUARDRAILS_ENABLED`), not per question; without them the graph has
+no `plan` or `guard` node, and starts at the next one (`plan`, or `agent`). Every routing
+decision is a function (`route_after_guard`, `route_after_plan`, `route_after_agent`,
+`route_after_validate`); nodes only return state updates. are chosen when the graph is built (`PLANNING_ENABLED`,
 `--plan` / `--no-plan`, `GUARDRAILS_ENABLED`), not per question; without them the graph has no
 `plan` or `guard` node, and starts at the next one (`plan`, or `agent`). Every routing decision is a function (`route_after_guard`,
 `route_after_plan`, `route_after_agent`, `route_after_validate`); nodes only return state
@@ -90,6 +109,69 @@ removing tools from a conversation with tool calls in it is not supported native
 spike). If the model still asks for a tool, `route_after_agent` sends the turn to `finalize`
 instead of `tools`, so the call never runs. The budget is shared by the first answer and the
 correction.
+
+
+## Tools and data flow
+
+### Tool execution
+
+The agent chooses among the three tools. The planner can suggest a sequence, but the agent
+makes the actual tool calls; LangGraph's `ToolNode` executes them. Tool results add source
+records or calculation records to the current turn's state.
+
+```mermaid
+flowchart TD
+    AGENT["Agent · model with tools bound"] --> DISPATCH{"Tool call"}
+    DISPATCH -->|"document_qa"| DQA["Filing retrieval"]
+    DISPATCH -->|"web_search"| WEB["Tavily search"]
+    DISPATCH -->|"calculate"| CALC["Reference resolver + Decimal"]
+    DQA --> SOURCES["Source records · [S#]"]
+    WEB --> SOURCES
+    CALC --> RESULTS["Calculation records · [C#]"]
+    SOURCES --> STATE["Current-turn graph state"]
+    RESULTS --> STATE
+    STATE --> AGENT
+    AGENT -->|"Final answer"| CHECK["Citation check"]
+```
+
+### Filing ingestion and retrieval
+
+The filing is parsed and indexed before a question is asked. At query time, `document_qa`
+runs full-text and vector retrieval over the indexed chunks, fuses the ranked lists with
+reciprocal rank fusion (RRF), and expands references from the top hits by one level. The
+returned passages and tables become sources with section and page provenance.
+
+```mermaid
+flowchart TD
+    HTML["Apple 10-K · HTML"] --> PARSE["EdgarTools adapter"]
+    PARSE --> EXTRACT["Sections · pages · risk factors · tables · XBRL · cross-references"]
+    EXTRACT --> CHUNKS["Section-aware text chunks + table records"]
+    CHUNKS --> EMBED["FastEmbed · bge-small-en-v1.5"]
+    CHUNKS --> DB[("Postgres · filing records + full-text index")]
+    EMBED --> DBV[("pgvector · embeddings")]
+    DB --> QUERY["document_qa query"]
+    DBV --> QUERY
+    QUERY --> FTS["Full-text search · candidates"]
+    QUERY --> VECTOR["Vector search · candidates"]
+    FTS --> RRF["Reciprocal rank fusion"]
+    VECTOR --> RRF
+    RRF --> EXPAND["One-level cross-reference expansion"]
+    EXPAND --> PASSAGES["Passages / tables + section and page provenance"]
+    PASSAGES --> SOURCE["Tool source records · [S#]"]
+```
+
+The filing index is built by the `index` command; parsing and embedding are not part of the
+per-question graph. `document_qa` uses the existing Postgres index. Full-text ranking uses
+Postgres `ts_rank_cd`, not BM25; vector search uses cosine distance. Each search list takes
+up to 40 candidates, RRF uses `k = 60`, and the default result limit is 8. Cross-reference
+expansion adds at most 2 new chunks per reference and 4 in total; added chunks are not expanded
+again. See [ADR 0009](adr/0009-hybrid-retrieval.md) and the
+[retrieval evaluation](research/retrieval-eval.md).
+
+`web_search` is separate from the filing index: it calls Tavily and returns third-party,
+unverified page excerpts as `[S#]`. `calculate` accepts references to current-turn table cells,
+XBRL facts, earlier calculations or quoted web figures; it resolves and validates those inputs,
+then performs the operation with `Decimal`. It does not accept free-form numeric inputs.
 
 ## State
 
@@ -262,6 +344,53 @@ the command and `status:<status>`; a `failed` turn is marked as an error. The qu
 `chat` share a Langfuse session, so they read as one conversation. Without keys nothing is set
 up; `doctor` checks the keys when they are set. Tracing sends the questions, the prompts and the
 tool results (filing passages, web pages) to the Langfuse server in `LANGFUSE_BASE_URL`.
+
+
+## Evaluation and observability
+
+Evaluation is run separately from the live question graph. It measures retrieval and answer
+quality offline; model judges are an optional evaluation step, not a node in normal answering.
+
+```mermaid
+flowchart TD
+    subgraph RUNTIME["Runtime observability · per question"]
+        QUESTION["CLI question"] --> GRAPH["LangGraph run"]
+        GRAPH --> EVENTS["Model calls · tool calls · calculations · status"]
+        EVENTS --> LOG["--verbose · local stderr logs"]
+        EVENTS --> TRACE{"Langfuse keys configured?"}
+        TRACE -->|"Yes"| LANGFUSE["Langfuse trace · optional"]
+        TRACE -->|"No"| LOCAL["No remote trace"]
+    end
+    subgraph EVAL["Offline evaluation"]
+        RETRIEVAL["24 retrieval questions · 27 targets"] --> RETRIEVE["Retrieval evaluation"]
+        RETRIEVE --> METRICS["Recall@k · MRR"]
+        ANSWERS["2 golden + 25 regression questions"] --> RUNS["Run candidate model(s)"]
+        RUNS --> CODE["Deterministic checks · status / figures / citations / tools"]
+        CODE --> REPORT["Evaluation report"]
+        RUNS --> JUDGES["Optional model judges · faithfulness + completeness"]
+        JUDGES --> REPORT
+    end
+```
+
+- **Runtime logging:** `--verbose` logs model calls, token usage, duration, tool activity,
+  calculations, citation-check results and final status locally. Prompts are not written to
+  these logs.
+- **Langfuse:** when both keys are configured, one trace is recorded per question, including
+  prompts, model calls, tool calls and results, and the final status. A CLI chat session shares
+  one Langfuse session. Without keys, no Langfuse client is created and nothing is sent.
+- **Retrieval evaluation:** 24 questions with 27 evidence targets compare full-text, vector and
+  hybrid retrieval. The accepted hybrid configuration reaches recall@8 of 0.96 and MRR of 0.88.
+- **Answer evaluation:** two golden example questions and 25 regression questions are checked
+  by code for status, figures, cited sections, web sources, tool use and required wording.
+  Across 54 answers per model, Claude Haiku 5.5 passed 53, MiniMax M2.1 passed 52, Kimi K2.5
+  passed 50 and Ministral 3 14B passed 48.
+- **Model judges:** optional Claude Sonnet 4.6 and Kimi K2.5 judges review cited claims for
+  faithfulness and question coverage. They are diagnostic signals alongside code checks, not
+  part of the production answer path; agreement with a human-labelled sample has not been
+  measured.
+
+See [retrieval evaluation](research/retrieval-eval.md) and
+[answer evaluation](research/answer-eval.md) for methods, results and limitations.
 
 ## Known limits
 
