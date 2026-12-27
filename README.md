@@ -135,19 +135,24 @@ model and fake search results: `pytest tests/e2e`.
 ## How it works
 
 ```mermaid
-flowchart LR
-    Q[question] --> G[scope check]
-    G -->|off topic| X[declined]
-    G --> P[plan]
-    P --> A[agent: chat model]
-    A -->|tool calls| T[tools]
-    T --> A
-    A -->|answer| V[citation check]
-    V -->|problems, once| A
-    V --> F[status and answer]
-    T --- D[(document_qa:<br/>10-K in Postgres)]
-    T --- W[web_search:<br/>Tavily]
-    T --- C[calculate:<br/>Decimal]
+flowchart TD
+    START((Question)) --> GUARD["Scope guard"]
+    GUARD -->|"Out of scope"| DECLINE["Declined reply"]
+    GUARD -->|"Greeting / conversation"| AGENT["Agent · chat model"]
+    GUARD -->|"In scope"| PLAN["Planner"]
+    PLAN -->|"Plan ready · up to 5 steps"| AGENT
+    PLAN -->|"Planning error"| FINALIZE["Finalize"]
+    AGENT -->|"Tool calls · within budget"| TOOLS["ToolNode"]
+    TOOLS --> AGENT
+    AGENT -->|"Answer"| VALIDATE["Citation check"]
+    VALIDATE -->|"Issues · first check"| CORRECTION["Correction feedback"]
+    CORRECTION --> AGENT
+    VALIDATE -->|"Passed"| FINALIZE
+    VALIDATE -->|"Issues remain after correction"| FINALIZE
+    AGENT -->|"Provider error"| FINALIZE
+    AGENT -->|"Tool call after budget · no answer"| FINALIZE
+    DECLINE --> FINALIZE
+    FINALIZE --> OUTPUT["CLI output · status + answer / reason"]
 ```
 
 - **Graph.** A LangGraph `StateGraph`, built by hand: `guard -> plan -> agent <-> tools ->
